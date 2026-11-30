@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import * as library from 'persagy-vant';
+import * as library from 'meri-mobile';
+import { componentLibraryRoot } from '../server/component-library.mjs';
+import { classifyIconStyles } from './icon-metadata.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const projectDir = path.resolve(scriptDir, '..');
-const componentRoot = '/Users/sunlei/Component/persagy-vant/packages/persagy-mobile/src';
+const componentRoot = path.join(componentLibraryRoot(), 'src');
 const outputFile = path.join(projectDir, 'src/data/generatedComponentMetadata.json');
 
 function writeJson(file, value) {
@@ -126,6 +128,8 @@ const iconNames = new Set([...css.matchAll(/\.van-icon-([\w-]+):{1,2}before\b/g)
 const { iconGifs } = await import(pathToFileURL(path.resolve(componentRoot, '../es/icon/gif.mjs')).href);
 for (const name of Object.keys(iconGifs)) iconNames.add(name);
 writeJson(path.join(projectDir, 'src/data/generatedIconNames.json'), [...iconNames].sort());
+const { default: iconConfig } = await import(pathToFileURL(path.resolve(componentRoot, '../es/icon/config.mjs')).href);
+writeJson(path.join(projectDir, 'src/data/generatedIconStyles.json'), classifyIconStyles(iconNames, iconConfig, iconGifs));
 console.log(`Generated ${iconNames.size} available icon names from the installed icon styles and GIF registry.`);
 const publicVariables = fs.readFileSync(path.join(componentRoot, 'style/css-variables.less'), 'utf8').split(':root.van-theme-dark')[0];
 const publicNames = new Set([...publicVariables.matchAll(/(--van-[\w-]+)\s*:/g)].map((match) => match[1]));

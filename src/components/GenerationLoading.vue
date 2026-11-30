@@ -90,9 +90,9 @@ onBeforeUnmount(() => {
 .kinetic-cubie--tracked .kinetic-face--left, .kinetic-cubie--tracked .kinetic-face--right { background: linear-gradient(145deg, #91e4dc, #4aa5a3); }
 .kinetic-cubie--tracked .kinetic-face--top { background: linear-gradient(145deg, #edfff9, #b0f2e2); }
 .generation-loading--paused .kinetic-art, .generation-loading--paused .kinetic-art * { animation-play-state: paused; }
-.generation-loading-copy { position: relative; }
+.generation-loading-copy { position: relative; width: 100%; text-align: center; }
 .generation-loading h2 { margin: 0; color: var(--text); font-size: 22px; font-weight: 600; letter-spacing: .035em; }
-.generation-loading-description { max-width: 330px; margin: 12px 0 0; color: var(--text-2); font-size: 12px; line-height: 1.8; }
+.generation-loading-description { max-width: 330px; margin: 12px auto 0; color: var(--text-2); font-size: 12px; line-height: 1.8; }
 .generation-loading-actions { display: flex; align-items: center; margin-top: 20px; }
 .generation-loading-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 11px; cursor: pointer; }
 .generation-loading-actions button:hover { background: rgb(145 175 222 / 9%); color: var(--text); }

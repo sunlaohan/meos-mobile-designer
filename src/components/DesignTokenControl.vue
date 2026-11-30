@@ -35,6 +35,9 @@ const isFont = computed(() => ['font-size', 'line-height'].includes(props.schema
 const isDefault = computed(() => props.modelValue === undefined || props.modelValue === null || props.modelValue === '');
 const selectedToken = computed(() => tokenForValue(props.modelValue));
 const currentValue = computed(() => isDefault.value ? '' : typeof props.modelValue === 'object' ? JSON.stringify(props.modelValue) : String(props.modelValue));
+const isNoFill = computed(() => isColor.value && currentValue.value.trim().toLowerCase() === 'transparent');
+const showNoFill = computed(() => isColor.value
+  && '无填充 透明 transparent no fill none fixed'.includes(query.value.trim().toLowerCase()));
 const allowsZeroSpacing = computed(() => props.schema.tokenKind === 'spacing'
   && (props.schema.min === undefined || props.schema.min <= 0)
   && (props.schema.max === undefined || props.schema.max >= 0));
@@ -42,9 +45,10 @@ const isZeroSpacing = computed(() => allowsZeroSpacing.value && /^0(?:px)?$/.tes
 const showZeroSpacing = computed(() => allowsZeroSpacing.value
   && '无间距 零间距 固定值 no spacing zero fixed 0 0px'.includes(query.value.trim().toLowerCase()));
 const currentDisplayValue = computed(() => isDefault.value ? t('默认')
+  : isNoFill.value ? t('无填充')
   : tokenDisplayValue(selectedToken.value?.value ?? props.modelValue, props.schema.tokenKind!));
 const currentDescription = computed(() => selectedToken.value ? `${displayTokenLabel(selectedToken.value)} · ${selectedToken.value.name}`
-  : isDefault.value ? t('跟随组件默认样式') : isZeroSpacing.value ? t('无间距 · 固定值') : t('自定义值'));
+  : isDefault.value ? t('跟随组件默认样式') : isNoFill.value ? t('transparent · 固定值') : isZeroSpacing.value ? t('无间距 · 固定值') : t('自定义值'));
 const tokenGroups = computed(() => {
   const search = query.value.trim().toLowerCase();
   const groups = new Map<string, DesignToken[]>();
@@ -69,7 +73,8 @@ const placeholder = computed(() => isColor.value
 function displayTokenLabel(token: DesignToken) { return language.value === 'en' ? humanize(token.name) : tokenLabel(token); }
 
 function previewStyle(value: string) {
-  return isColor.value && value ? { background: value } : {};
+  // Keep the checkerboard visible for explicit transparency, distinct from default.
+  return isColor.value && value && value.trim().toLowerCase() !== 'transparent' ? { background: value } : {};
 }
 
 function lengthPreview(token: DesignToken) {
@@ -223,7 +228,7 @@ onBeforeUnmount(removeListeners);
       <button
         ref="customTrigger"
         class="token-custom-button"
-        :class="{ active: mode === 'custom' || (!isDefault && !selectedToken && !isZeroSpacing) }"
+        :class="{ active: mode === 'custom' || (!isDefault && !selectedToken && !isZeroSpacing && !isNoFill) }"
         type="button"
         :title="t('自定义{0}', [kindLabel])"
         :aria-label="t('自定义{0}', [propertyName(schema)])"
@@ -248,7 +253,7 @@ onBeforeUnmount(removeListeners);
         @keydown="onKeydown"
       >
         <template v-if="mode === 'tokens'">
-          <div class="token-popover-heading"><span>{{ t('选择{0}变量', [kindLabel]) }}</span><span class="token-source">PERSAGY VANT</span></div>
+          <div class="token-popover-heading"><span>{{ t('选择{0}变量', [kindLabel]) }}</span><span class="token-source">MERI MOBILE</span></div>
           <div class="token-search">
             <Search :size="14" />
             <input v-model="query" :aria-label="t('搜索{0}变量', [kindLabel])" :placeholder="t('搜索名称、变量或数值')" />
@@ -258,6 +263,11 @@ onBeforeUnmount(removeListeners);
               <RotateCcw :size="15" class="token-kind-icon" />
               <span class="token-option-copy"><strong>{{ t("默认") }}</strong><small>{{ t("跟随组件默认样式") }}</small></span>
               <Check v-if="isDefault" :size="14" class="token-check" />
+            </button>
+            <button v-if="showNoFill" type="button" class="token-option" role="option" :aria-selected="isNoFill" @click="choose('transparent')">
+              <span class="token-swatch" aria-hidden="true" />
+              <span class="token-option-copy"><strong>{{ t('无填充') }}</strong><small>{{ t('transparent · 固定值') }}</small></span>
+              <Check v-if="isNoFill" :size="14" class="token-check" />
             </button>
             <button v-if="showZeroSpacing" type="button" class="token-option" role="option" :aria-selected="isZeroSpacing" @click="choose(0)">
               <Ruler :size="15" class="token-kind-icon" />
@@ -286,7 +296,7 @@ onBeforeUnmount(removeListeners);
                 <Check v-if="selectedToken?.name === token.name" :size="14" class="token-check" />
               </button>
             </div>
-            <div v-if="!tokenGroups.length && !showZeroSpacing" class="token-no-results">{{ t("没有匹配的规范变量") }}</div>
+            <div v-if="!tokenGroups.length && !showZeroSpacing && !showNoFill" class="token-no-results">{{ t("没有匹配的规范变量") }}</div>
           </div>
           <div class="token-popover-note">{{ t("需要其他数值时，可使用旁边的自定义入口。") }}</div>
         </template>

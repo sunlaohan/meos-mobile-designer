@@ -25,7 +25,7 @@ test('模块检查保留真实静态/动态导入，不跟随导出模板或原�
 
 test('冷启动后编辑器完整模块链可加载，链接组件库及异步入口不返回失效的优化依赖', { timeout: 60000 }, async () => {
   const cacheDir = await mkdtemp(path.join(os.tmpdir(), 'compose-dev-resources-'));
-  const libraryRoot = await realpath(path.join(process.cwd(), 'node_modules/persagy-vant'));
+  const libraryRoot = await realpath(path.join(process.cwd(), 'node_modules/meri-mobile'));
   // Use the real dev configuration, with an isolated cache and an ephemeral port.
   // Build/SSR checks alone do not exercise browser dependency optimization.
   const server = await createServer({ cacheDir, logLevel: 'silent', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false, watch: null, fs: { allow: [process.cwd(), libraryRoot, cacheDir] } } });
@@ -54,7 +54,7 @@ test('冷启动后编辑器完整模块链可加载，链接组件库及异步�
     }
     assert.deepEqual(failures, [], '所有静态及字面量异步导入均应返回有效模块');
     assert.ok([...visited].some(module => module.includes('supabase')), '检查应覆盖账号服务依赖');
-    assert.ok([...visited].some(module => module.includes('persagy-vant')), '检查应覆盖链接组件库');
+    assert.ok([...visited].some(module => module.includes('meri-mobile')), '检查应覆盖链接组件库');
   } finally {
     await server.close();
     await rm(cacheDir, { recursive: true, force: true });

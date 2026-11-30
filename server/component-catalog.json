@@ -1,8 +1,8 @@
 {
   "skill": {
-    "name": "use-persagy-vant",
-    "version": "0.0.55",
-    "fingerprint": "66366834",
+    "name": "use-meri-mobile",
+    "version": "0.0.57",
+    "fingerprint": "eddee0c1",
     "sourceFiles": [
       "SKILL.md",
       "references/page-recipes.md",
@@ -879,10 +879,10 @@
         },
         {
           "key": "border",
-          "label": "内边框",
+          "label": "底部分割线",
           "control": "boolean",
           "group": "外观",
-          "description": "显示内边框",
+          "description": "显示底部分割线，所有样式通用，优先于 error-border",
           "help": "border · boolean",
           "allowGradient": false
         },
@@ -929,7 +929,7 @@
           "control": "boolean",
           "group": "状态",
           "help": "error-border · boolean",
-          "description": "显示错误提示内边框",
+          "description": "使用错误提示色的底部分割线，仅在分割线显示时生效",
           "allowGradient": false
         },
         {
@@ -6403,6 +6403,15 @@
           "group": "属性",
           "help": "label · string",
           "description": "上传区域上方的表单标签",
+          "allowGradient": false
+        },
+        {
+          "key": "border",
+          "label": "表单底部分割线",
+          "control": "boolean",
+          "group": "状态",
+          "help": "border · boolean",
+          "description": "显示表单底部分割线，设置 label 或 required 时生效",
           "allowGradient": false
         },
         {

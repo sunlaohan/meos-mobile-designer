@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import EditorSelect from './EditorSelect.vue';
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { ChevronLeft, ChevronRight, Copy, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Copy, MoreHorizontal, Palette, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import type { CanvasArtboard } from '../types';
 import { useI18n } from '../utils/i18n';
 const { t } = useI18n();
 const props = defineProps<{ artboards: CanvasArtboard[]; activeId: string; preview?: boolean; disabled?: boolean }>();
-const emit = defineEmits<{ (event: 'switch', id: string): void; (event: 'add'): void; (event: 'copy'): void; (event: 'remove'): void; (event: 'rename', title: string): void }>();
+const emit = defineEmits<{ (event: 'switch', id: string): void; (event: 'settings'): void; (event: 'add'): void; (event: 'copy'): void; (event: 'remove'): void; (event: 'rename', title: string): void }>();
 const menu = ref<HTMLDetailsElement>();
 const input = ref<HTMLInputElement>();
 const renaming = ref(false);
@@ -48,6 +48,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outsideMenu, t
     </template>
     <span v-else class="artboard-single-title" :title="artboards[0]?.title">{{ artboards[0]?.title }}</span>
     <template v-if="!preview">
+      <button :aria-label="t('页面背景')" :title="t('页面背景')" :disabled="disabled" @click="emit('settings')"><Palette :size="15" /></button>
       <button :aria-label="t('新增画板')" :title="t('新增画板')" :disabled="disabled" @click="emit('add')"><Plus :size="15" /></button>
       <details ref="menu" class="artboard-menu">
         <summary :aria-label="t('画板操作')" :title="t('画板操作')"><MoreHorizontal :size="16" /></summary>

@@ -16,7 +16,7 @@ test('人员面板以手机高度而非桌面 100vh 计算，并限制在关联�
   assert.match(frame, /--phone-viewport-height:\s*calc\(var\(--phone-screen-height\)/);
   const panels = block('.phone-panel-layer .van-single-person-select,');
   assert.match(panels, /\.phone-panel-layer \.van-multi-person-select\s*\{/);
-  assert.match(panels, /height:\s*calc\(var\(--phone-screen-height\) - 96px\)/);
+  assert.match(panels, /height:\s*var\(--phone-viewport-height\)/);
   assert.match(panels, /max-height:\s*100%/);
   assert.doesNotMatch(panels, /\d(?:d|s|l)?vh/);
   assert.match(block('.phone-frame--editing-associated .phone-panel-layer'), /top:\s*calc\(var\(--phone-status-bar-height\) \+ var\(--phone-associated-bar-height\)\)/);

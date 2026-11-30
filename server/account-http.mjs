@@ -8,7 +8,8 @@ export function createAccountMiddleware(env, service = createAccountService(env)
   };
   const cookie = (value, secure) => `designer_admin=${value}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${value ? 28800 : 0}${secure ? '; Secure' : ''}`;
   async function middleware(req, res, next) {
-    const route = new URL(req.url || '/', 'http://localhost').pathname;
+    const url = new URL(req.url || '/', 'http://localhost');
+    const route = url.pathname;
     if (!route.startsWith('/api/account/') && !route.startsWith('/api/admin/') && !route.startsWith('/api/ai/')) return next();
     try {
       if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) throw new AccountError('只接受同源请求。', 403);
@@ -36,6 +37,7 @@ export function createAccountMiddleware(env, service = createAccountService(env)
         res.setHeader('Set-Cookie', cookie(token, secure)); return send(res, 200, { ok: true });
       }
       if (route === '/api/admin/logout' && req.method === 'POST') { res.setHeader('Set-Cookie', cookie('', secure)); return send(res, 200, { ok: true }); }
+      if (route === '/api/admin/operations' && req.method === 'GET') return send(res, 200, await service.operations(Object.fromEntries(url.searchParams)));
       if (route === '/api/admin/codes' && req.method === 'GET') return send(res, 200, await service.listCodes());
       if (route === '/api/admin/codes' && req.method === 'POST') return send(res, 201, await service.createCodes(body.count, body.note || ''));
       if (route.startsWith('/api/admin/codes/') && req.method === 'DELETE') return send(res, 200, await service.deleteCode(route.split('/').pop()));

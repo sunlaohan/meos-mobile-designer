@@ -1,0 +1,45 @@
+{
+  "migration": "202611120001_admin_operations.sql",
+  "source_sha256": "947e07fb23bd0a505b94fd49c0d8553aaf1995cb55bd36acc54305e96db8d011",
+  "project": "Compose",
+  "project_ref": "wobkrdhiutoyiajjdamn",
+  "branch": "main",
+  "environment": "Production",
+  "applied_via": "Supabase SQL Editor",
+  "verified_date": "2026-11-12",
+  "timezone": "Asia/Shanghai",
+  "collecting_since": "2026-11-12T10:25:13.645512+00:00",
+  "transaction_committed": true,
+  "postgrest_schema_reloaded": true,
+  "existing_data": {
+    "auth_users": { "before": 2, "after": 2 },
+    "profiles": { "before": 2, "after": 2 },
+    "design_pages": { "before": 4, "after": 4 },
+    "activation_codes": { "before": 6, "after": 6 },
+    "designs_digest": {
+      "before": "7c3616bbe6a0a8865b53539852c63f77",
+      "after": "7c3616bbe6a0a8865b53539852c63f77"
+    },
+    "activation_codes_digest": {
+      "before": "de11c99fc78a73c4b64cd2368c5b041f",
+      "after": "de11c99fc78a73c4b64cd2368c5b041f"
+    }
+  },
+  "permissions": {
+    "report_execute": { "anon": false, "authenticated": false, "service_role": true },
+    "metrics_select": { "anon": false, "authenticated": false },
+    "metrics_rls": true,
+    "state_rls": true,
+    "metrics_trigger_count": 1,
+    "anonymous_report_http_status": 401,
+    "anonymous_metrics_http_status": 401,
+    "anonymous_state_http_status": 401
+  },
+  "verified_report_sections": ["overview", "users", "pages", "jobs"],
+  "ui_verified": "http://localhost:4173/?admin=1&lang=zh",
+  "generation_jobs_at_migration": 0,
+  "historical_jobs_reconstructed": false,
+  "application_deployed_this_run": false,
+  "deployment_note": "Database migration only. The new public administration API/UI and the 90-day metrics cleanup in server/generation-jobs.mjs still require application deployment.",
+  "initial_editor_submission": "Rejected with SQL syntax error before migration; read-only recheck confirmed no partial objects and unchanged data before the successful transaction."
+}

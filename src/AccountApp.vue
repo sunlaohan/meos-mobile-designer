@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AsyncButton from './components/AsyncButton.vue';
+import TextButton from './components/TextButton.vue';
 import GlobalNotifications from './components/GlobalNotifications.vue';
 import DesignSkeleton from './components/DesignSkeleton.vue';
 import PageGridSkeleton from './components/PageGridSkeleton.vue';
@@ -117,15 +118,15 @@ onBeforeUnmount(() => subscription?.unsubscribe());
   <GlobalNotifications />
   <ActivationAdmin v-if="isAdmin" />
   <Transition v-else name="account-view" mode="out-in">
-  <main v-if="initError" class="account-loading"><div class="surface-controls"><ThemeToggle /><LanguageToggle /></div><div class="brand-mark"><span>C</span></div><h2>{{ t('账号服务暂不可用') }}</h2><button class="account-primary" @click="boot">{{ t("重新连接") }}</button><a href="/?admin=1" class="text-button">{{ t("激活码管理") }}</a></main>
+  <main v-if="initError" class="account-loading"><div class="surface-controls"><ThemeToggle /><LanguageToggle /></div><div class="brand-mark"><span>C</span></div><h2>{{ t('账号服务暂不可用') }}</h2><button class="account-primary" @click="boot">{{ t("重新连接") }}</button><TextButton href="/?admin=1" tone="muted">{{ t("管理后台") }}</TextButton></main>
   <DesignSkeleton v-else-if="!ready || loadingUser || pending.startsWith('open:')" :variant="loadingVariant" />
   <div v-else-if="!session || recovery" class="account-view"><AuthScreen :recovery="Boolean(session && recovery)" @recovered="recovered" /></div>
   <div v-else-if="active?.document" :key="`${session.user.id}:${active.id}`" class="account-view"><Editor :owner-id="session.user.id" :cloud-design="{ ...active.document, title: active.title, updatedAt: active.updated_at }" :save-cloud="save" :save-copy="saveCopy" :page-id="active.id" @back="back" @open-copy="openCreatedPage" /></div>
   <main v-else class="account-surface dashboard" @click="menu = null">
-    <header class="account-header"><a class="account-brand" href="/"><span class="brand-mark"><span>C</span></span>Compose</a><div><div class="surface-controls"><ThemeToggle /><LanguageToggle /></div><span class="user-email" :title="session.user.email">{{ session.user.email }}</span><AsyncButton class="text-button" :disabled="busy" @click="requestReset" :loading="pending === 'reset'"><KeyRound :size="15" />{{ t("重设密码") }}</AsyncButton><AsyncButton class="text-button" :disabled="busy" @click="logout" :loading="pending === 'logout'"><LogOut :size="16" />{{ t("退出") }}</AsyncButton></div></header>
+    <header class="account-header"><a class="account-brand" href="/"><span class="brand-mark"><span>C</span></span>Compose</a><div><div class="surface-controls"><ThemeToggle /><LanguageToggle /></div><span class="user-email" :title="session.user.email">{{ session.user.email }}</span><TextButton tone="muted" :disabled="busy" @click="requestReset" :loading="pending === 'reset'"><KeyRound :size="15" />{{ t("重设密码") }}</TextButton><TextButton tone="muted" :disabled="busy" @click="logout" :loading="pending === 'logout'"><LogOut :size="16" />{{ t("退出") }}</TextButton></div></header>
     <div class="account-main"><div class="dashboard-heading"><div><div class="eyebrow">YOUR DESIGN WORKSPACE</div><h1>{{ t("我的页面") }}<span>{{ pages.length }}</span></h1><p class="muted">{{ t("让每一个想法，都有自己的画布。") }}</p></div><AsyncButton class="account-primary" :disabled="busy" @click="newPage" :loading="pending === 'create'"><Plus :size="18" />{{ t("新建页面") }}</AsyncButton></div>
       <div class="workspace-banner"><div class="workspace-banner-icon"><Cloud :size="23" /></div><div><strong>{{ t("你的设计，随时继续。") }}</strong><p>{{ t("页面保存至当前账号的云端空间，登录后即可继续编辑。") }}</p></div><span><span class="online-dot" />{{ t("云端工作空间") }}</span></div>
-      <div class="list-controls"><div class="account-search"><Search :size="17" /><input v-model="search" :aria-label="t('搜索页面')" :placeholder="t('搜索页面名称…')" /></div><AsyncButton class="text-button" :disabled="busy" @click="importLegacy" :loading="pending === 'import'"><Upload :size="15" />{{ t("导入本机旧文档") }}</AsyncButton><AsyncButton class="account-secondary" :disabled="busy" @click="run('refresh', refresh)" :loading="pending === 'refresh'"><RefreshCw :size="15" />{{ t("刷新") }}</AsyncButton></div>
+      <div class="list-controls"><div class="account-search"><Search :size="17" /><input v-model="search" :aria-label="t('搜索页面')" :placeholder="t('搜索页面名称…')" /></div><TextButton tone="muted" :disabled="busy" @click="importLegacy" :loading="pending === 'import'"><Upload :size="15" />{{ t("导入本机旧文档") }}</TextButton><AsyncButton class="account-secondary" :disabled="busy" @click="run('refresh', refresh)" :loading="pending === 'refresh'"><RefreshCw :size="15" />{{ t("刷新") }}</AsyncButton></div>
 
       <PageGridSkeleton v-if="pending === 'refresh' && !pages.length" />
       <div v-else-if="!visible.length" class="dashboard-empty"><FolderOpen :size="42" /><h2>{{ search ? t('没有找到相关页面') : t('从你的第一张画布开始') }}</h2><p class="muted">{{ search ? t('试试其他页面名称。') : t('自由拖拽组件，或让 AI 帮你完成页面雏形。') }}</p><AsyncButton v-if="!search" class="account-primary" :disabled="busy" @click="newPage" :loading="pending === 'create'"><Plus :size="17" />{{ t("新建页面") }}</AsyncButton></div>

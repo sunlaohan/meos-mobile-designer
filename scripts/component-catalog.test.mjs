@@ -32,25 +32,44 @@ test('全部组件的开关字段名称不再包含“是否”', () => {
   assert(count > 100, '覆盖整个组件库的开关字段');
 });
 
-test('资源分类、名称及组件顺序沿用官网中文导航，隐藏指定入口', async () => {
-  const packageRoot = path.dirname(createRequire(import.meta.url).resolve('persagy-vant/package.json'));
+test('除高频快捷分组外，原有分类、名称及顺序继续沿用官网中文导航', async () => {
+  const packageRoot = path.dirname(createRequire(import.meta.url).resolve('meri-mobile/package.json'));
   const { default: config } = await import(pathToFileURL(path.join(packageRoot, 'vant.config.mjs')).href);
   const hiddenPaths = new Set(['space', 'col', 'popup', 'style', 'config-provider', 'overlay', 'form']);
   const expected = config.site.locales['zh-CN'].nav.filter((group) => group.title.endsWith('组件')).map((group) => ({
     ...group,
     items: group.items.filter((item) => !hiddenPaths.has(item.path)),
   }));
-  assert.deepEqual(navigation.componentCategories, ['基础组件', '表单组件', '反馈组件', '展示组件', '导航组件', '业务组件']);
-  assert.deepEqual(navigation.componentNavigation.map((group) => ({
+  assert.deepEqual(navigation.componentCategories, ['高频组件', '基础组件', '表单组件', '反馈组件', '展示组件', '导航组件', '业务组件']);
+  assert.deepEqual(navigation.componentNavigation.slice(1).map((group) => ({
     title: group.title,
     items: group.items.map((item) => ({ path: item.path, title: `${item.name} ${item.englishName}`.trim() })),
   })), expected);
-  assert.deepEqual(navigation.componentNavigation[0].items.slice(0, 4).map((item) => item.path), ['button', 'icon', 'cell', 'image']);
+  assert.deepEqual(navigation.componentNavigation[1].items.slice(0, 4).map((item) => item.path), ['button', 'icon', 'cell', 'image']);
+});
+
+test('高频组件置顶并按指定顺序展示九个真实组件，原分组入口和节点数据保持不变', () => {
+  const frequent = navigation.componentNavigation[0];
+  const paths = ['nav-bar', 'tab', 'blue-mark', 'title-bar', 'cell', 'label', 'checkbox', 'radio', 'bottom-action-bar'];
+  assert.equal(frequent.title, '高频组件');
+  assert.deepEqual(frequent.items.map(item => item.path), paths);
+  assert.deepEqual(frequent.items.map(item => item.name), ['导航栏', '标签页', '小蓝标', '标题栏', '单元格', '字段展示', '复选框', '单选框', '动作栏']);
+  for (const item of frequent.items) {
+    const original = navigation.componentNavigation.slice(1).flatMap(group => group.items).find(original => original.path === item.path);
+    assert(original?.component, `${item.path} 原分类入口不能移除`);
+    assert.equal(item.component.type, original.component.type);
+    assert.equal(item.component.properties, original.component.properties);
+    assert.equal(item.component.defaultProps, original.component.defaultProps);
+    assert.notEqual(catalog.getDefinition(item.path).category, '高频组件', '快捷分组不改写组件定义');
+    assert.equal(catalog.createNode(item.path).type, item.path === 'tab' ? 'tabs' : item.path);
+  }
 });
 
 test('保留拖拽组件、属性及历史图层，说明性条目仅提供文档入口', () => {
   const items = navigation.componentNavigationItems;
-  assert.equal(new Set(items.map((item) => item.path)).size, items.length);
+  assert.equal(new Set(items.map((item) => `${item.category}:${item.path}`)).size, items.length, '仅允许跨分组复用入口，组内不重复');
+  const originalItems = navigation.componentNavigation.slice(1).flatMap(group => group.items);
+  assert.equal(new Set(originalItems.map(item => item.path)).size, originalItems.length, '原分类不新增重复入口');
   for (const item of items.filter((entry) => entry.component)) {
     const original = catalog.getDefinition(item.path);
     assert.equal(item.component.type, original.type);

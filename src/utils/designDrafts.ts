@@ -1,4 +1,5 @@
 import type { SavedDesign } from '../types';
+import { migratePageBackground } from './pageBackground';
 
 export interface DraftStorage {
   readonly length: number;
@@ -18,17 +19,20 @@ export interface DesignDraft {
 }
 
 // JSONB may reorder object keys. Compare content, never timestamps or key order.
-export function designContentKey(document: Pick<SavedDesign, 'title' | 'nodes' | 'report' | 'artboards'>): string {
+export function designContentKey(document: Pick<SavedDesign, 'title' | 'nodes' | 'report' | 'artboards' | 'background' | 'systemBars'>): string {
   const canonical = (value: any): any => Array.isArray(value) ? value.map(canonical)
     : value && typeof value === 'object'
       ? Object.fromEntries(Object.keys(value).sort().filter(key => value[key] !== undefined).map(key => [key, canonical(value[key])]))
       : value;
   // Switching the current page is navigation; edits to any artboard are content.
   // Keep the legacy shape for single-page documents and their existing drafts.
-  const boards = document.artboards;
+  // Compare old drafts in the same normalized shape as the editor, so moving a
+  // background to page metadata does not manufacture a recovery/conflict.
+  const boards = document.artboards?.map(migratePageBackground);
+  const legacy = boards?.length ? undefined : migratePageBackground({ id: 'main', title: document.title, nodes: document.nodes, report: document.report, background: document.background, systemBars: document.systemBars });
   const content = boards?.length === 1 && boards[0].id === 'main' && boards[0].title === document.title
-    ? { nodes: boards[0].nodes, report: boards[0].report, ...(boards[0].source ? { source: boards[0].source } : {}) }
-    : boards?.length ? { artboards: boards } : { nodes: document.nodes, report: document.report };
+    ? { nodes: boards[0].nodes, report: boards[0].report, ...(boards[0].background ? { background: boards[0].background } : {}), ...(boards[0].systemBars ? { systemBars: boards[0].systemBars } : {}), ...(boards[0].source ? { source: boards[0].source } : {}) }
+    : boards?.length ? { artboards: boards } : { nodes: legacy!.nodes, report: legacy!.report, ...(legacy!.background ? { background: legacy!.background } : {}), ...(legacy!.systemBars ? { systemBars: legacy!.systemBars } : {}) };
   return JSON.stringify(canonical({ title: document.title.trim(), ...content }));
 }
 export function cloneDesign(document: SavedDesign): SavedDesign { return JSON.parse(JSON.stringify(document)); }

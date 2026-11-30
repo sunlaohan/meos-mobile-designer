@@ -1,4 +1,4 @@
-import libraryPackage from 'persagy-vant/package.json';
+import libraryPackage from 'meri-mobile/package.json';
 
 export function getComponentDocsUrl(docsPath: string) {
   const url = new URL(libraryPackage.homepage);

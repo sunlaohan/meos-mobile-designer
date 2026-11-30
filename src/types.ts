@@ -1,5 +1,8 @@
 export type ComponentType = string;
 
+export type ContainerSizeMode = 'fixed' | 'hug' | 'fill';
+export type ContainerSizeAxis = 'width' | 'height';
+
 export type PropertyControl = 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'json';
 
 export type DesignTokenKind = 'color' | 'font-size' | 'spacing' | 'radius' | 'dimension' | 'border-width' | 'line-height';
@@ -56,7 +59,29 @@ export interface CanvasNode {
   actions?: Record<string, { type: 'open-panel'; targetId: string }>;
   layoutRole?: 'spacer';
   styleId?: string;
+  styleFrame?: 'uploader-form';
+  // Layer appearance is independent of the component's public API and variants.
+  layout?: ComponentLayout;
+  // Editor-only seed provenance. Kept in design JSON/undo, never sent as runtime props.
+  styleState?: {
+    seeds: Record<string, { original?: unknown; applied?: unknown; edited?: boolean }>;
+    content?: { original?: string; applied?: string };
+    children?: { original?: CanvasNode[]; applied?: CanvasNode[] };
+  };
   extensions?: ContainerExtensions;
+}
+
+export interface ComponentLayout {
+  fill?: string;
+  borderRadius?: string | number;
+  paddingTop?: string | number;
+  paddingRight?: string | number;
+  paddingBottom?: string | number;
+  paddingLeft?: string | number;
+  marginTop?: string | number;
+  marginRight?: string | number;
+  marginBottom?: string | number;
+  marginLeft?: string | number;
 }
 
 export type ContainerExtensionKind = 'pull-refresh' | 'list' | 'lazyload' | 'sticky';
@@ -86,7 +111,7 @@ export interface BuildAttachment {
 export interface PageBuildReport {
   interactions?: { sourceId: string; source: string; event: string; targetId: string; target: string }[];
   attachments?: Pick<BuildAttachment, 'name' | 'kind' | 'size'>[];
-  generation?: { mode: 'ai'; inputMode?: 'requirements' | 'image'; imageAction?: 'recreate' | 'beautify'; requestedModel: string; actualModel: string; usage?: Record<string, unknown> };
+  generation?: { mode: 'ai'; inputMode?: 'requirements' | 'image'; imageAction?: 'recreate' | 'beautify'; requestedModel: string; actualModel: string; usage?: Record<string, unknown>; connection?: 'direct'; fallback?: { sourceModel: string; targetModel: string; reason: string } };
   skill: string;
   version: string;
   fingerprint: string;
@@ -107,6 +132,8 @@ export interface AiModel {
   vendor?: string;
   label?: string;
   supportsImages?: boolean;
+  displayName?: string;
+  connection?: 'direct';
 }
 
 export interface GeneratedPage {
@@ -123,6 +150,20 @@ export interface CanvasArtboard {
   nodes: CanvasNode[];
   report?: PageBuildReport;
   source?: DesignSource;
+  background?: PageBackground;
+  systemBars?: PageSystemBars;
+}
+
+// Simulator-only chrome. Missing settings mean hidden, including older designs.
+export interface PageSystemBars {
+  showStatusBar?: boolean;
+  showHomeIndicator?: boolean;
+}
+
+export interface PageBackground {
+  fill?: string;
+  // Preserve built-in themes when opening an older Background layer.
+  theme?: string;
 }
 
 // Original inputs are document data, not account/session state. Old documents
@@ -142,4 +183,6 @@ export interface SavedDesign {
   report?: PageBuildReport;
   artboards?: CanvasArtboard[];
   activeArtboardId?: string;
+  background?: PageBackground;
+  systemBars?: PageSystemBars;
 }

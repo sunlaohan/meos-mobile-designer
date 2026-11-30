@@ -58,9 +58,14 @@ test('生成面板移除底部冗余说明，两种模式保留操作和构建�
   assert.deepEqual(errors, []);
   const template = descriptor.template.content;
   assert.ok(!template.includes('保留主要内容，优化排版与信息层级'));
-  assert.ok(!template.includes('use-persagy-vant · 组件规范'));
+  assert.ok(!template.includes('use-meri-mobile · 组件规范'));
   assert.match(template, /<span v-if="generating" role="status">/);
   assert.match(template, /取消生成/);
   assert.match(template, /send-button--image/);
+  assert.match(template, /v-if="generationError && !generating"[^>]*role="alert"/);
+  assert.match(template, /v-if="generationNotice && !generationError && !generating"[^>]*role="status"/);
+  assert.match(template, /:model-override="modelOverride"/);
+  const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8');
+  assert.match(app, /:generation-error="generationError"/);
   assert.deepEqual(compileTemplate({ source: template, filename: 'ComponentLibrary.vue', id: 'composer-copy' }).errors, []);
 });

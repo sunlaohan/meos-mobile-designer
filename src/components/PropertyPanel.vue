@@ -3,11 +3,12 @@ import EditorSelect from './EditorSelect.vue';
 import { useI18n, componentName, propertyName, uiDescription } from '../utils/i18n';
 const { t } = useI18n();
 import { computed, ref, watch } from 'vue';
-import { ArrowDown, ArrowUp, BookOpen, Copy, ExternalLink, Eye, Layers3, Settings2, Trash2 } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, BookOpen, Copy, ExternalLink, Eye, Layers3, RotateCcw, Settings2, Trash2 } from 'lucide-vue-next';
 import { getDefinition } from '../data/componentCatalog';
 import { getComponentDocsUrl } from '../utils/componentDocs';
 import DesignTokenControl from './DesignTokenControl.vue';
 import LayoutStyleEditor from './LayoutStyleEditor.vue';
+import ContainerSizeEditor from './ContainerSizeEditor.vue';
 import ContainerExtensionEditor from './ContainerExtensionEditor.vue';
 import IconPickerControl from './IconPickerControl.vue';
 import ImageSourceControl from './ImageSourceControl.vue';
@@ -15,14 +16,17 @@ import { isIconProperty } from '../utils/iconCatalog';
 import InteractionEditor from './InteractionEditor.vue';
 import AssociatedEditBar from './AssociatedEditBar.vue';
 import ComponentStylePicker from './ComponentStylePicker.vue';
+import PageStyleEditor from './PageStyleEditor.vue';
+import TextButton from './TextButton.vue';
 import PanelSearch from './PanelSearch.vue';
 import SearchHighlight from './SearchHighlight.vue';
 import { filterPropertySchemas } from '../utils/panelSearch';
 import { componentPropertyHint, componentPropertyPatch, componentPropertyValue, visibleComponentProperties } from '../utils/componentStyles';
-import type { CanvasNode, ContainerExtensions, PropertySchema } from '../types';
+import type { CanvasArtboard, CanvasNode, ComponentLayout, ContainerExtensions, PageBackground, PageSystemBars, PropertySchema } from '../types';
 import { isContainer } from '../utils/nodeTree';
 import { isCanvasPanel } from '../utils/canvasPresentation';
-import libraryPackage from 'persagy-vant/package.json';
+import { canResetNodeAppearance } from '../utils/resetAppearance';
+import libraryPackage from 'meri-mobile/package.json';
 
 const props = defineProps<{
   node: CanvasNode | null;
@@ -32,11 +36,16 @@ const props = defineProps<{
   index: number;
   total: number;
   editingPanel?: CanvasNode | null;
+  page?: CanvasArtboard;
 }>();
 
 const emit = defineEmits<{
   (event: 'patch', value: Record<string, unknown>): void;
+  (event: 'layout', value: ComponentLayout): void;
+  (event: 'page-background', value: PageBackground): void;
+  (event: 'page-system-bars', value: PageSystemBars): void;
   (event: 'style', id: string): void;
+  (event: 'reset-appearance'): void;
   (event: 'extensions', value: ContainerExtensions): void;
   (event: 'content', value: string): void;
   (event: 'duplicate'): void;
@@ -60,6 +69,7 @@ const container = computed(() => props.node ? isContainer(props.node) : false);
 const background = computed(() => props.node?.type === 'background');
 const panel = computed(() => props.node ? isCanvasPanel(props.node) : false);
 const definition = computed(() => (props.node && !container.value ? getDefinition(props.node.type) : null));
+const canResetAppearance = computed(() => props.node ? canResetNodeAppearance(props.node) : false);
 const backgroundThemes = [['default', '默认'], ['light', '浅色'], ['gray', '灰色'], ['solid', '纯色'], ['style-1', '样式一'], ['style-2', '样式二'], ['style-3', '样式三']];
 function layerName(node: CanvasNode) {
   return isContainer(node) ? node.props.name || t('容器组') : componentName(getDefinition(node.type));
@@ -68,11 +78,12 @@ const groups = computed(() => {
   const map = new Map<string, PropertySchema[]>();
   for (const item of props.node && definition.value ? visibleComponentProperties(props.node, definition.value) : []) {
     const key = item.group || '属性';
+    if (key === '数据') continue;
     map.set(key, [...(map.get(key) || []), item]);
   }
   return [...map.entries()].map(([name, schemas]) => [name, name === '状态' ? filterPropertySchemas(schemas, stateQuery.value) : schemas] as const);
 });
-watch(() => props.node?.id, () => { stateQuery.value = ''; });
+watch(() => props.node?.id, () => { stateQuery.value = ''; if (!props.node) tab.value = 'design'; });
 
 watch(
   () => [props.node?.id, props.selection.length],
@@ -121,7 +132,7 @@ function updateJson(schema: PropertySchema) {
   <aside class="property-panel">
     <div class="property-tabs" role="tablist">
       <button :class="{ active: tab === 'design' }" @click="tab = 'design'"><Settings2 :size="15" />{{ t("设计") }}</button>
-      <button :class="{ active: tab === 'docs' }" :disabled="container || selection.length > 1" @click="tab = 'docs'"><BookOpen :size="15" />{{ t("文档") }}</button>
+      <button :class="{ active: tab === 'docs' }" :disabled="!node || container || selection.length > 1" @click="tab = 'docs'"><BookOpen :size="15" />{{ t("文档") }}</button>
     </div>
 
     <AssociatedEditBar v-if="editingPanel" :name="componentName(getDefinition(editingPanel.type))" surface="panel" @exit="emit('exit-associated-edit')" />
@@ -137,7 +148,7 @@ function updateJson(schema: PropertySchema) {
       <div class="property-scroll">
         <section class="property-group">
           <h3>{{ t("创建父级容器") }}</h3>
-          <p class="panel-description">{{ t("将选中图层放入一个容器，统一设置填充、圆角、内外边距与组件间距。") }}</p>
+          <p class="panel-description">{{ t("将选中图层放入一个容器，统一设置填充、圆角、边距与组件间距。") }}</p>
           <button class="group-action-button" :disabled="!canGroup" @click="emit('group')"><Layers3 :size="16" />{{ t("创建容器组") }}</button>
           <p v-if="!canGroup" class="panel-description">{{ t("请选择同一层级的图层；可将不同组内的图层拖到同一层级后再编组。") }}</p>
           <span class="panel-shortcut">⌘ / Ctrl + G</span>
@@ -147,6 +158,11 @@ function updateJson(schema: PropertySchema) {
           <div v-for="item in selection" :key="item.id" class="selection-list-item"><Layers3 :size="14" />{{ layerName(item) }}</div>
         </section>
       </div>
+    </template>
+
+    <template v-else-if="!node && page">
+      <header class="selection-header"><div><p>{{ t('页面') }}</p><h2>{{ page.title }}</h2><span>Page</span></div></header>
+      <div class="property-scroll"><PageStyleEditor :key="page.id" :page-id="page.id" :background="page.background" :system-bars="page.systemBars" @update="emit('page-background', $event)" @system-bars="emit('page-system-bars', $event)" /></div>
     </template>
 
     <div v-else-if="!node || (!definition && !container)" class="property-empty">
@@ -170,17 +186,13 @@ function updateJson(schema: PropertySchema) {
         </div>
       </header>
 
-      <div v-if="tab === 'design'" class="single-group-action">
-        <button class="group-action-button group-action-button--secondary" :disabled="!canGroup" @click="emit('group')"><Layers3 :size="15" />{{ t("创建父级容器") }}</button>
-        <span class="panel-shortcut">⌘ / Ctrl + G</span>
-      </div>
-
       <div v-if="panel && tab === 'design' && !editingPanel" class="panel-preview-control">
         <p>{{ t("这是弹出面板，默认收起，可在手机内预览。") }}</p>
         <button type="button" @click="emit('preview-panel')"><Eye :size="14" />{{ t("预览面板") }}</button>
       </div>
 
       <div v-if="(container || background) && tab === 'design'" class="property-scroll">
+        <ContainerSizeEditor v-if="container" :key="`size-${node.id}`" :node="node" @patch="emit('patch', $event)" />
         <ContainerExtensionEditor v-if="node.layoutRole !== 'spacer'" :key="node.id" :node="node" :nodes="nodes" @update="emit('extensions', $event)" />
         <section v-if="container" class="property-group">
           <h3>{{ t("容器组") }}</h3>
@@ -188,7 +200,11 @@ function updateJson(schema: PropertySchema) {
           <button class="group-action-button group-action-button--secondary" @click="emit('ungroup')"><Layers3 :size="16" />{{ t("解组") }}</button>
           <span class="panel-shortcut">{{ t("⌘ / Ctrl + Shift + G · 子图层会保留") }}</span>
         </section>
-        <LayoutStyleEditor :key="node.id" :node="node" @patch="emit('patch', $event)" />
+        <LayoutStyleEditor :key="node.id" :node="node" @patch="emit('patch', $event)">
+          <template #heading-actions>
+            <TextButton tone="muted" :disabled="!canResetAppearance" :title="t('恢复当前样式的默认外观、尺寸与边距，保留内容、数据和交互。')" @click="emit('reset-appearance')"><RotateCcw :size="14" />{{ t('恢复默认') }}</TextButton>
+          </template>
+        </LayoutStyleEditor>
         <section v-if="background" class="property-group">
           <h3>{{ t("背景主题") }}</h3>
           <label class="property-row">
@@ -200,7 +216,12 @@ function updateJson(schema: PropertySchema) {
       </div>
 
       <div v-else-if="tab === 'design'" class="property-scroll">
-        <ComponentStylePicker :node="node" @select="emit('style', $event)" />
+        <ComponentStylePicker :node="node" @select="emit('style', $event)">
+          <template #heading-actions>
+            <TextButton tone="muted" :disabled="!canResetAppearance" :title="t('恢复当前样式的默认外观、尺寸与边距，保留内容、数据和交互。')" @click="emit('reset-appearance')"><RotateCcw :size="14" />{{ t('恢复默认') }}</TextButton>
+          </template>
+        </ComponentStylePicker>
+        <LayoutStyleEditor :key="node.id" :node="node" @patch="emit('layout', $event)" />
         <InteractionEditor :node="node" :nodes="nodes"
           @bind="(name, targetId) => emit('bind-panel', name, targetId)"
           @create="(name, type) => emit('create-panel', name, type)"
@@ -311,7 +332,7 @@ function updateJson(schema: PropertySchema) {
       </div>
 
       <div v-else-if="definition" class="docs-panel">
-        <span class="docs-badge">PERSAGY VANT</span>
+        <span class="docs-badge">MERI MOBILE</span>
         <h3>{{ componentName(definition) }} {{ definition.englishName }}</h3>
         <p>{{ uiDescription(definition.description) }}</p>
         <div class="docs-meta">

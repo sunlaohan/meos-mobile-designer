@@ -6,7 +6,7 @@ import { GripVertical, Layers3 } from 'lucide-vue-next';
 import ComponentRenderer from './ComponentRenderer.vue';
 import ContainerExtensionsRenderer from './ContainerExtensionsRenderer.vue';
 import { getDefinition } from '../data/componentCatalog';
-import { canHaveChildren, findNode, getContainerStyle, isContainer, nativeCompositionTypes } from '../utils/nodeTree';
+import { canHaveChildren, findNode, getContainerBodyStyle, getContainerFrameStyle, isContainer, nativeCompositionTypes } from '../utils/nodeTree';
 import type { CanvasNode, ComponentType } from '../types';
 import { componentDragState } from '../utils/componentDragState';
 import { isCanvasPanel, isFixedCanvasNode } from '../utils/canvasPresentation';
@@ -67,7 +67,8 @@ function triggerChild(id: string, name: string, message: string) {
   <div
     v-else
     class="canvas-node"
-    :class="{ selected, 'canvas-node--group': container, 'canvas-node--background': node.type === 'background', 'canvas-node--preview': preview, 'canvas-node--dragging': !preview && componentDragState.sourceId === node.id }"
+    :class="{ selected, 'canvas-node--group': container, 'designer-container-frame': container, 'canvas-node--background': node.type === 'background', 'canvas-node--preview': preview, 'canvas-node--dragging': !preview && componentDragState.sourceId === node.id }"
+    :style="container ? getContainerFrameStyle(node) : undefined"
     :data-node-id="node.id"
     :data-node-type="node.type"
     :data-parent-id="parentId || ''"
@@ -90,9 +91,9 @@ function triggerChild(id: string, name: string, message: string) {
     <ContainerExtensionsRenderer :node="node" :nodes="sourceNodes" :interactive="preview" @action="emit('action', $event)">
     <div
       v-if="container"
-      class="canvas-group-body"
+      class="canvas-group-body designer-container"
       :data-canvas-children="node.id"
-      :style="getContainerStyle(node)"
+      :style="getContainerBodyStyle(node)"
       @dragover.prevent.stop
       @drop.stop="drop($event, originalChildCount, node.id)"
     >

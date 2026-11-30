@@ -1,11 +1,11 @@
 import type { CanvasNode, ComponentDefinition, ComponentType, PropertyOption, PropertySchema } from '../types';
-import webTypes from 'persagy-vant/lib/web-types.json';
+import webTypes from 'meri-mobile/lib/web-types.json';
 import generatedMetadata from './generatedComponentMetadata.json';
 import { propertyTokenKind } from '../utils/designTokens';
 import { propertyLabel } from '../utils/propertyLabels';
 import { canvasPanelTypes } from '../../shared/association-controls.mjs';
 import documentedStyles from './generatedComponentStyles.json';
-import { curatedComponentStyles } from './componentStyles';
+import { curatedComponentStyles, uploaderFormProps } from './componentStyles';
 
 const optionLabelMap: Record<string, string> = {
   default: '默认',
@@ -665,7 +665,7 @@ const previewOverrides: Record<string, { props?: Record<string, unknown>; conten
   radio: { props: { modelValue: '1', name: '1' }, content: '单选项' },
   rate: { props: { modelValue: 4 } },
   slider: { props: { modelValue: 45 } },
-  uploader: { props: { label: '照片/视频', modelValue: [], maxCount: 9, previewSize: 54 } },
+  uploader: { props: { ...uploaderFormProps, label: '图片/视频', modelValue: [] } },
   'blue-mark': { props: { size: 'large' }, content: '小蓝标标题' },
   badge: { props: { content: 8 }, content: '徽标内容' },
   label: { props: { label: '字段名称：', content: '字段内容' } },
@@ -781,7 +781,7 @@ function buildExtendedDefinition([path, title, category]: OfficialEntry): Compon
     name,
     englishName,
     category,
-    description: `${name}组件；Props 与 persagy-vant ${webTypes.version} 元数据同步`,
+    description: `${name}组件；Props 与 meri-mobile ${webTypes.version} 元数据同步`,
     keywords: [path, title, category],
     docsPath: path,
     defaultProps,
@@ -879,6 +879,8 @@ export function createNode(type: ComponentType, overrides: Record<string, unknow
     type,
     props: { ...structuredClone(definition.defaultProps), ...structuredClone(overrides) },
     content: definition.defaultContent,
+    ...(curatedComponentStyles[type]?.defaultStyleId ? { styleId: curatedComponentStyles[type].defaultStyleId,
+      styleFrame: curatedComponentStyles[type].items.find((style) => style.id === curatedComponentStyles[type].defaultStyleId)?.frame } : {}),
     ...(children && !curatedComponentStyles[type] ? { children: children.map(materialize) } : {}),
   };
 }

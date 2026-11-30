@@ -23,10 +23,11 @@
     "fflate": "^0.8.3",
     "html-to-image": "^1.11.13",
     "lucide-vue-next": "^0.468.0",
-    "persagy-vant": "link:/Users/sunlei/Component/persagy-vant/packages/persagy-mobile",
+    "meri-mobile": "link:/Users/sunlei/Component/meos-meri-mobile/packages/meri-mobile",
     "vue": "3.2.38"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.16",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vue/compiler-sfc": "3.2.38",
     "typescript": "^5.7.2",

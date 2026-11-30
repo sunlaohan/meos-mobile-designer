@@ -4,6 +4,20 @@ export class AccountError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
 }
 
+export function adminQuery(query = {}) {
+  const section = query.section ?? 'overview';
+  const days = Number(query.days ?? 30);
+  const page = Number(query.page ?? 1);
+  const search = query.search ?? '';
+  const status = query.status ?? 'all';
+  const statuses = { overview: ['all'], users: ['all', 'verified', 'pending'], pages: ['all', 'active', 'deleted'], jobs: ['all', 'queued', 'running', 'completed', 'failed', 'cancelled'] };
+  if (!Object.hasOwn(statuses, section) || !statuses[section].includes(status) || ![7, 30, 90].includes(days)
+    || !Number.isInteger(page) || page < 1 || page > 100000 || typeof search !== 'string' || search.length > 100) {
+    throw new AccountError('运营查询参数不正确。');
+  }
+  return { p_section: section, p_days: days, p_page: page, p_search: search.trim(), p_status: status };
+}
+
 export function passwordHash(password, salt = randomBytes(16).toString('hex')) {
   return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
 }
@@ -28,7 +42,13 @@ export function createAccountService(env, fetcher = fetch, now = Date.now) {
         signal: AbortSignal.timeout(15000),
       });
     } catch { throw new AccountError('云端连接失败，请稍后重试。', 503); }
-    if (!response.ok) throw new AccountError('云端数据操作失败，请检查项目数据库配置。', 502);
+    if (!response.ok) {
+      if (route === 'rpc/designer_admin_report') {
+        const error = await response.json().catch(() => ({}));
+        if (error.code === 'PGRST202' || error.code === '42883') throw new AccountError('运营数据尚未初始化，请执行 202611120001_admin_operations.sql 数据库迁移。', 503);
+      }
+      throw new AccountError('云端数据操作失败，请检查项目数据库配置。', 502);
+    }
     return response.status === 204 ? null : response.json();
   }
   function sign(value) { return createHmac('sha256', secret).update(value).digest('base64url'); }
@@ -65,6 +85,19 @@ export function createAccountService(env, fetcher = fetch, now = Date.now) {
       return user;
     },
     listCodes: () => db('activation_codes?deleted_at=is.null&select=*&order=created_at.desc&limit=1000'),
+    async operations(query) {
+      const parameters = adminQuery(query);
+      const result = await db('rpc/designer_admin_report', { method: 'POST', body: JSON.stringify(parameters) });
+      if (parameters.p_section !== 'overview') return result;
+      return { ...result, service: {
+        runtime: env.NETLIFY || env.DESIGNER_ASYNC_AI === '1' ? 'netlify' : 'local',
+        database: true,
+        aiConfigured: Boolean(env.DESIGNER_LLM_API_KEY || env.DESIGNER_LLM_DEEPSEEK_API_KEY),
+        adminConfigured: Boolean(secret?.length >= 32 && env.DESIGNER_ADMIN_PASSWORD_HASH),
+        asyncGeneration: env.DESIGNER_ASYNC_AI === '1' || Boolean(env.NETLIFY),
+        metricsRetentionDays: 90,
+      } };
+    },
     async createCodes(count, note) {
       if (!Number.isInteger(count) || count < 1 || count > 100 || typeof note !== 'string' || note.length > 200) throw new AccountError('每次可生成 1–100 个激活码，备注最多 200 字。');
       const codes = Array.from({ length: count }, () => {

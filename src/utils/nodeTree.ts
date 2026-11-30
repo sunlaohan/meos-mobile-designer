@@ -1,4 +1,5 @@
 import type { CanvasNode } from '../types';
+import { getContainerSizingStyle } from './containerSizing';
 import { panelSlotTypes, nativeSlotTypes, nativeCompositionTypes as nativeTypes } from '../../shared/association-controls.mjs';
 
 export const CONTAINER_TYPE = 'container-group';
@@ -37,6 +38,14 @@ export function flattenNodes(nodes: CanvasNode[]): CanvasNode[] {
   return nodes.flatMap((node) => [node, ...flattenNodes(node.children || [])]);
 }
 
+// Style provenance contains off-canvas snapshots, not additional layers. Identity
+// and binding maintenance must nevertheless keep them consistent with copies.
+function flattenNodeHistory(nodes: CanvasNode[]): CanvasNode[] {
+  return nodes.flatMap((node) => [node, ...flattenNodeHistory(node.children || []),
+    ...flattenNodeHistory(node.styleState?.children?.original || []),
+    ...flattenNodeHistory(node.styleState?.children?.applied || [])]);
+}
+
 export function containsNode(node: CanvasNode, id: string): boolean {
   return node.id === id || (node.children || []).some((child) => containsNode(child, id));
 }
@@ -64,6 +73,7 @@ export function groupNodes(nodes: CanvasNode[], ids: string[], id: string) {
     type: CONTAINER_TYPE,
     props: {
       name: '容器组', fill: 'transparent', borderRadius: 0, gap: 0,
+      widthMode: 'fill', heightMode: 'hug',
       paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0,
       marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
     },
@@ -103,9 +113,9 @@ export function removeNodes(nodes: CanvasNode[], ids: string[]): CanvasNode[] {
   function remove(items: CanvasNode[]): CanvasNode[] {
     return items.filter((node) => !selected.has(node.id)).map((node) => ({ ...node, ...(node.children ? { children: remove(node.children) } : {}) }));
   }
-  const next = remove(nodes);
+  const next = remove(cloneNodes(nodes));
   const remaining = new Set(flattenNodes(next).map((node) => node.id));
-  for (const node of flattenNodes(next)) {
+  for (const node of flattenNodeHistory(next)) {
     if (!node.actions) continue;
     node.actions = Object.fromEntries(Object.entries(node.actions).filter(([, action]) => remaining.has(action.targetId)));
     if (!Object.keys(node.actions).length) delete node.actions;
@@ -117,10 +127,15 @@ export function duplicateNodes(nodes: CanvasNode[], ids: string[], makeId: () =>
   const selected = new Set(selectionRoots(nodes, ids).map((node) => node.id));
   const duplicatedIds: string[] = [];
   const copiedIds = new Map<string, string>();
+  const duplicates: CanvasNode[] = [];
   function copy(node: CanvasNode): CanvasNode {
-    const id = makeId();
-    copiedIds.set(node.id, id);
-    return { ...cloneNodes([node])[0], id, ...(node.children ? { children: node.children.map(copy) } : {}) };
+    const duplicate = cloneNodes([node])[0];
+    for (const entry of flattenNodeHistory([duplicate])) {
+      if (!copiedIds.has(entry.id)) copiedIds.set(entry.id, makeId());
+      entry.id = copiedIds.get(entry.id)!;
+    }
+    duplicates.push(duplicate);
+    return duplicate;
   }
   function visit(items: CanvasNode[]): CanvasNode[] {
     return items.flatMap((node) => {
@@ -133,11 +148,8 @@ export function duplicateNodes(nodes: CanvasNode[], ids: string[], makeId: () =>
     });
   }
   const result = visit(cloneNodes(nodes));
-  const duplicateIds = new Set(copiedIds.values());
-  for (const node of flattenNodes(result)) {
-    if (duplicateIds.has(node.id)) {
-      for (const action of Object.values(node.actions || {})) action.targetId = copiedIds.get(action.targetId) || action.targetId;
-    }
+  for (const node of flattenNodeHistory(duplicates)) {
+    for (const action of Object.values(node.actions || {})) action.targetId = copiedIds.get(action.targetId) || action.targetId;
   }
   return { nodes: result, selectedIds: duplicatedIds };
 }
@@ -159,6 +171,15 @@ export function getContainerStyle(node: CanvasNode): Record<string, string> {
     marginBottom: cssLength(node.props.marginBottom, true), marginLeft: cssLength(node.props.marginLeft, true),
     gap: cssLength(node.props.gap),
   };
+}
+
+export function getContainerFrameStyle(node: CanvasNode): Record<string, string> {
+  const style = getContainerStyle(node);
+  return { ...getContainerSizingStyle(node), ...Object.fromEntries(Object.entries(style).filter(([key]) => key.startsWith('margin'))) };
+}
+
+export function getContainerBodyStyle(node: CanvasNode): Record<string, string> {
+  return Object.fromEntries(Object.entries(getContainerStyle(node)).filter(([key]) => !key.startsWith('margin')));
 }
 
 const backgroundLayoutKeys = new Set([

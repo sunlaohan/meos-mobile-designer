@@ -23,7 +23,7 @@ test('先识别页面类型，不把列表里的新建入口或详情里的编�
 });
 
 test('构建记录来自真实 Skill，包含正文配方、样式限制与组件文档指纹', () => {
-  assert.equal(generator.skillRulebook.name, 'use-persagy-vant');
+  assert.equal(generator.skillRulebook.name, 'use-meri-mobile');
   assert.equal(generator.skillRecipes.length, 3);
   assert.ok(generator.skillRecipes.every((recipe) => recipe.instructions.length >= 5));
   assert.equal(generator.skillRulebook.searchVariant, 'pure');

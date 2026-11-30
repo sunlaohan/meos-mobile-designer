@@ -28,7 +28,7 @@ import {
   TreeSelect,
   WorkOrderCard,
   Uploader,
-} from 'persagy-vant';
+} from 'meri-mobile';
 import { computed } from 'vue';
 import DynamicPanelRenderer from './DynamicPanelRenderer.vue';
 import { getDefinition } from '../data/componentCatalog';
@@ -36,6 +36,7 @@ import type { CanvasNode } from '../types';
 import { isCanvasPanel } from '../utils/canvasPresentation';
 import { getBackgroundProps, getBackgroundStyle } from '../utils/nodeTree';
 import { initialComponentStateKey } from '../utils/componentStyles';
+import { getComponentLayoutStyle } from '../utils/componentLayout';
 
 const props = withDefaults(
   defineProps<{
@@ -60,6 +61,12 @@ const emit = defineEmits<{
 
 const definition = computed(() => getDefinition(props.node.type));
 const dynamicComponent = computed(() => `van-${props.node.type}`);
+const layoutStyle = computed(() => getComponentLayoutStyle(props.node));
+// Native slots (Tab, Col, GridItem...) must keep their component hierarchy.
+const componentProps = computed(() => props.nativeSlot
+  ? { ...props.node.props, style: [props.node.props.style, layoutStyle.value] }
+  : props.node.props);
+const rendererStyle = computed(() => props.nativeSlot || isCanvasPanel(props.node) ? undefined : layoutStyle.value);
 
 function patch(key: string, value: unknown) {
   if (!props.interactive && !props.thumbnail) return;
@@ -79,6 +86,7 @@ function trigger(name: string, message: string) {
   <div
     :key="initialComponentStateKey(node)"
     class="renderer"
+    :style="rendererStyle"
     :class="{
       'renderer--padded': ['button', 'tag', 'switch', 'stepper', 'progress', 'loading'].includes(node.type),
       'renderer--thumbnail': thumbnail,
@@ -90,61 +98,61 @@ function trigger(name: string, message: string) {
       'renderer--native-slot': nativeSlot,
     }"
   >
-    <NavBar v-if="node.type === 'nav-bar'" v-bind="{ ...node.props, ...((docked || thumbnail) ? { fixed: false, placeholder: false, safeAreaInsetTop: false } : {}) }" @click-left="trigger('click-left', t('点击了返回'))" @click-right="trigger('click-right', t('点击了右侧操作'))" />
-    <BlueMarkHeader v-else-if="node.type === 'blue-mark-header'" v-bind="node.props" />
-    <TitleBar v-else-if="node.type === 'title-bar'" v-bind="node.props" />
+    <NavBar v-if="node.type === 'nav-bar'" v-bind="{ ...componentProps, ...((docked || thumbnail) ? { fixed: false, placeholder: false, safeAreaInsetTop: false } : {}) }" @click-left="trigger('click-left', t('点击了返回'))" @click-right="trigger('click-right', t('点击了右侧操作'))" />
+    <BlueMarkHeader v-else-if="node.type === 'blue-mark-header'" v-bind="componentProps" />
+    <TitleBar v-else-if="node.type === 'title-bar'" v-bind="componentProps" />
     <Search
       v-else-if="node.type === 'search'"
-      v-bind="node.props"
+      v-bind="componentProps"
       @update:model-value="patch('modelValue', $event)"
       @search="action(t('搜索：{0}', [$event]))"
     />
-    <Cell v-else-if="node.type === 'cell'" v-bind="node.props" @click="trigger('click', t('打开：{0}', [node.props.title || '单元格']))" />
-    <Field v-else-if="node.type === 'field'" v-bind="node.props" @update:model-value="patch('modelValue', $event)" @click="trigger('click', t('点击了输入框'))" />
-    <Button v-else-if="node.type === 'button'" v-bind="node.props" @click="trigger('click', node.props.text || t('按钮操作'))" />
-    <Tag v-else-if="node.type === 'tag'" v-bind="node.props">{{ node.content }}</Tag>
-    <Switch v-else-if="node.type === 'switch'" v-bind="node.props" @update:model-value="patch('modelValue', $event)" />
-    <Stepper v-else-if="node.type === 'stepper'" v-bind="node.props" @update:model-value="patch('modelValue', $event)" />
-    <NoticeBar v-else-if="node.type === 'notice-bar'" v-bind="node.props" />
-    <Progress v-else-if="node.type === 'progress'" v-bind="node.props" />
-    <VanImage v-else-if="node.type === 'image'" v-bind="node.props" />
-    <Divider v-else-if="node.type === 'divider'" v-bind="node.props">{{ node.content }}</Divider>
+    <Cell v-else-if="node.type === 'cell'" v-bind="componentProps" @click="trigger('click', t('打开：{0}', [node.props.title || '单元格']))" />
+    <Field v-else-if="node.type === 'field'" v-bind="componentProps" @update:model-value="patch('modelValue', $event)" @click="trigger('click', t('点击了输入框'))" />
+    <Button v-else-if="node.type === 'button'" v-bind="componentProps" @click="trigger('click', node.props.text || t('按钮操作'))" />
+    <Tag v-else-if="node.type === 'tag'" v-bind="componentProps">{{ node.content }}</Tag>
+    <Switch v-else-if="node.type === 'switch'" v-bind="componentProps" @update:model-value="patch('modelValue', $event)" />
+    <Stepper v-else-if="node.type === 'stepper'" v-bind="componentProps" @update:model-value="patch('modelValue', $event)" />
+    <NoticeBar v-else-if="node.type === 'notice-bar'" v-bind="componentProps" />
+    <Progress v-else-if="node.type === 'progress'" v-bind="componentProps" />
+    <VanImage v-else-if="node.type === 'image'" v-bind="componentProps" />
+    <Divider v-else-if="node.type === 'divider'" v-bind="componentProps">{{ node.content }}</Divider>
     <InfoCard
       v-else-if="node.type === 'info-card'"
-      v-bind="node.props"
+      v-bind="componentProps"
       @update:model-value="patch('modelValue', $event)"
       @change="patch('modelValue', $event)"
     ><slot>{{ node.content }}</slot></InfoCard>
     <WorkOrderCard
       v-else-if="node.type === 'work-order-card'"
-      v-bind="node.props"
+      v-bind="componentProps"
       @update:expanded="patch('expanded', $event)"
       @click-action="trigger('click-action', t('执行工单操作'))"
     />
     <BottomActionBar
       v-else-if="node.type === 'bottom-action-bar'"
-      v-bind="{ ...node.props, ...((docked || thumbnail) ? { fixed: false, placeholder: false } : {}) }"
+      v-bind="{ ...componentProps, ...((docked || thumbnail) ? { fixed: false, placeholder: false } : {}) }"
       @confirm="trigger('confirm', node.props.confirmText || t('确认'))"
       @secondary="trigger('secondary', node.props.secondaryText || t('次要操作'))"
       @icon="trigger('icon', t('图标操作'))"
       @more="trigger('more', t('更多操作'))"
     />
-    <Empty v-else-if="node.type === 'empty'" v-bind="node.props" />
-    <Loading v-else-if="node.type === 'loading'" v-bind="node.props">{{ node.content }}</Loading>
+    <Empty v-else-if="node.type === 'empty'" v-bind="componentProps" />
+    <Loading v-else-if="node.type === 'loading'" v-bind="componentProps">{{ node.content }}</Loading>
     <Background v-else-if="node.type === 'background'" v-bind="getBackgroundProps(node)" :style="getBackgroundStyle(node)"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /><template v-if="!node.children?.length">{{ node.content }}</template></slot></Background>
-    <Form v-else-if="node.type === 'form' && node.children" v-bind="node.props"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></Form>
-    <List v-else-if="node.type === 'list' && node.children" v-bind="node.props"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></List>
-    <PullRefresh v-else-if="node.type === 'pull-refresh' && node.children" v-bind="node.props" @update:model-value="patch('modelValue', $event)" @refresh="patch('modelValue', false); action(t('本地示例数据，刷新接口待接入'))"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></PullRefresh>
-    <Uploader v-else-if="node.type === 'uploader'" v-bind="node.props" @update:model-value="patch('modelValue', $event)" @oversize="action(t('文件超出大小限制'))" />
+    <Form v-else-if="node.type === 'form' && node.children" v-bind="componentProps"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></Form>
+    <List v-else-if="node.type === 'list' && node.children" v-bind="componentProps"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></List>
+    <PullRefresh v-else-if="node.type === 'pull-refresh' && node.children" v-bind="componentProps" @update:model-value="patch('modelValue', $event)" @refresh="patch('modelValue', false); action(t('本地示例数据，刷新接口待接入'))"><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></PullRefresh>
+    <Uploader v-else-if="node.type === 'uploader'" v-bind="componentProps" @update:model-value="patch('modelValue', $event)" @oversize="action(t('文件超出大小限制'))" />
     <TreeSelect
       v-else-if="node.type === 'tree-select'"
-      v-bind="node.props"
+      v-bind="componentProps"
       @update:model-value="patch('modelValue', $event)"
       @update:expanded-keys="patch('expandedKeys', $event)"
     />
     <BatchMultiSelect
       v-else-if="node.type === 'quantity-input'"
-      v-bind="node.props"
+      v-bind="componentProps"
       @update:model-value="patch('modelValue', $event)"
       @update:expanded="patch('expanded', $event)"
       @confirm="action(t('已选择 {0} 项', [$event.filter(Boolean).length]))"
@@ -153,7 +161,7 @@ function trigger(name: string, message: string) {
       <DynamicPanelRenderer v-if="interactive || stylePreview" :node="stylePreview ? { ...node, props: { ...node.props, overlay: false, duration: 0, lazyRender: false } } : node" :show="stylePreview || !!node.props.show" :editing="stylePreview" @update:show="patch('show', $event)" @patch="emit('patch', $event)" @action="action"><template v-if="$slots.default || node.children?.length" #default><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></template></DynamicPanelRenderer>
       <div v-else class="configured-component"><span class="configured-icon">P</span><span class="configured-copy"><strong>{{ node.props.title || componentName(definition) }}</strong><small>{{ t("弹出面板 · 在图层中选择预览") }}</small></span></div>
     </template>
-    <component v-else-if="definition.previewMode === 'live' || stylePreview" :is="dynamicComponent" v-bind="node.props" @update:model-value="patch('modelValue', $event)" @update:active="patch('active', $event)" @update:current-rate="patch('currentRate', $event)" @update:show-more="patch('showMore', $event)">
+    <component v-else-if="definition.previewMode === 'live' || stylePreview" :is="dynamicComponent" v-bind="componentProps" @update:model-value="patch('modelValue', $event)" @update:active="patch('active', $event)" @update:current-rate="patch('currentRate', $event)" @update:show-more="patch('showMore', $event)">
       <template v-if="$slots.default || node.children?.length" #default><slot><ComponentRenderer v-for="child in node.children" :key="child.id" :node="child" :thumbnail="thumbnail" :interactive="interactive" :style-preview="stylePreview" native-slot @patch="emit('patch-child', child.id, $event)" @patch-child="(id, value) => emit('patch-child', id, value)" @trigger="(name, message) => emit('trigger-child', child.id, name, message)" @trigger-child="(id, name, message) => emit('trigger-child', id, name, message)" @action="action" /></slot></template>
       <template v-else-if="node.content !== undefined" #default>{{ node.content }}</template>
     </component>

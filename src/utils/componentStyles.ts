@@ -28,6 +28,7 @@ export function componentPropertyValue(node: CanvasNode, key: string): any {
 }
 
 export function stylesFor(type: string) { return componentStyles[type]?.items || []; }
+export function componentStyleFrame(node: CanvasNode) { return node.styleFrame || stylesFor(node.type).find((style) => style.id === node.styleId)?.frame; }
 export function patchChangesComponentStyle(node: CanvasNode, patch: Record<string, unknown>): boolean {
   const config = componentStyles[node.type];
   return !!config && Object.keys(patch).some((key) => key in config.reset || config.items.some((item) => key in (item.seeds || {}) && typeof item.seeds![key] === 'object' && JSON.stringify(dataShape(node.props[key])) !== JSON.stringify(dataShape(patch[key]))));
@@ -41,13 +42,16 @@ function dataShape(value: unknown): unknown {
 
 export function selectedComponentStyle(node: CanvasNode): string {
   if (node.styleId && stylesFor(node.type).some(({ id }) => id === node.styleId)) return node.styleId;
+  const frame = componentStyleFrame(node);
+  if (frame) return stylesFor(node.type).find((style) => style.frame === frame)?.id || '';
   const props = effectiveProps(node);
-  const curated = stylesFor(node.type).filter((style) => !style.id.startsWith('docs-'));
+  const curated = stylesFor(node.type).filter((style) => !style.frame && !style.id.startsWith('docs-'));
   const manual = curated.filter((style) => style.matches ? style.matches(props) : Object.entries(style.props).every(([key, value]) => JSON.stringify(props[key]) === JSON.stringify(value)));
   if (manual.length) return manual[manual.length - 1].id;
   let selected = '';
   let bestScore = -1;
   for (const style of stylesFor(node.type)) {
+    if (style.frame) continue;
     const matches = style.matches ? style.matches(props) : Object.entries(style.props).every(([key, value]) => JSON.stringify(props[key]) === JSON.stringify(value));
     if (!matches) continue;
     const shapes = Object.entries(style.seeds || {}).filter(([, value]) => value && typeof value === 'object');
@@ -56,19 +60,46 @@ export function selectedComponentStyle(node: CanvasNode): string {
     const score = Object.keys(style.props).length + shapes.length + (style.children?.length || 0);
     if (score > bestScore) { selected = style.id; bestScore = score; }
   }
-  return selected || stylesFor(node.type)[0]?.id || '';
+  return selected || stylesFor(node.type).find((style) => !style.frame)?.id || stylesFor(node.type)[0]?.id || '';
 }
 
-export function componentStylePatch(node: CanvasNode, id: string): Record<string, unknown> | null {
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function styleSeedBase(node: CanvasNode, key: string): unknown {
+  const saved = node.styleState?.seeds[key];
+  const current = node.props[key];
+  // A manual edit becomes the new business value; an untouched preset sample
+  // goes back to its original value, including intentionally empty values.
+  if (saved) return sameValue(current, saved.applied) ? saved.original : current;
+  // A business value can legitimately equal a README example (e.g. “处理中”).
+  // Without provenance it must not be guessed to be disposable sample data.
+  if (/^(?:title|label|text|value|modelValue|message|description|placeholder|location|content)$/.test(key)) return current;
+  const config = componentStyles[node.type];
+  const defaults = { ...runtime[node.type]?.defaults, ...getDefinition(config.nativeType || node.type).defaultProps };
+  // Older designs predate provenance. Remove recognisable preset samples, but
+  // keep their original catalog defaults and non-example business values.
+  const isExample = config.items.some((style) => (key in (style.seeds || {}) && sameValue(current, style.seeds?.[key]))
+    || (key in style.props && sameValue(current, style.props[key])));
+  return isExample && !sameValue(current, defaults[key]) ? defaults[key] : current;
+}
+
+function resolveComponentStyle(node: CanvasNode, id: string) {
   const styles = componentStyles[node.type];
   const style = styles?.items.find((item) => item.id === id);
   if (!styles || !style) return null;
-  const patch = { ...structuredClone(styles.reset), ...structuredClone(style.props) };
+  const seedKeys = [...new Set(styles.items.flatMap((item) => Object.keys(item.seeds || {})))];
+  const originals = Object.fromEntries(seedKeys.map((key) => [key, structuredClone(styleSeedBase(node, key))]));
+  const edited = Object.fromEntries(seedKeys.map((key) => {
+    const saved = node.styleState?.seeds[key];
+    return [key, !!saved && (!!saved.edited || !sameValue(node.props[key], saved.applied))];
+  }));
+  const patch = { ...originals, ...structuredClone(styles.reset), ...structuredClone(style.props) };
   for (const key of ['columnsFieldNames', 'fieldNames']) if (styles.items.some((item) => key in (item.seeds || {}))) patch[key] = structuredClone(runtime[node.type]?.defaults?.[key]);
   for (const [key, sample] of Object.entries(style.seeds || {})) {
-    const current = node.props[key];
+    const current = originals[key];
     const compatible = !['columnsFieldNames', 'fieldNames'].includes(key) && (!(Array.isArray(sample) || Array.isArray(current)) || JSON.stringify(dataShape(sample)) === JSON.stringify(dataShape(current)));
-    patch[key] = structuredClone(hasContent(current) && compatible ? current : sample);
+    const preserve = (hasContent(current) && compatible) || (edited[key] && !hasContent(current));
+    patch[key] = structuredClone(preserve ? current : sample);
   }
   if (node.type === 'slider' && patch.range === true && !Array.isArray(patch.modelValue ?? node.props.modelValue)) patch.modelValue = [Number(node.props.min ?? 0), Number(node.props.modelValue ?? 50)];
   const sliderValue = patch.modelValue ?? node.props.modelValue;
@@ -78,7 +109,12 @@ export function componentStylePatch(node: CanvasNode, id: string): Record<string
     patch.modelValue = patch.accordion ? Array.isArray(current) ? current[0] ?? '' : current ?? '' : Array.isArray(current) ? current : hasContent(current) ? [current] : [];
   }
   if (node.type === 'swipe' && !Number(patch.height ?? node.props.height)) patch.height = 140;
-  return patch;
+  const seeds = Object.fromEntries(seedKeys.map((key) => [key, { original: structuredClone(originals[key]), applied: structuredClone(patch[key]), ...(edited[key] ? { edited: true } : {}) }]));
+  return { patch, seeds };
+}
+
+export function componentStylePatch(node: CanvasNode, id: string): Record<string, unknown> | null {
+  return resolveComponentStyle(node, id)?.patch || null;
 }
 
 export function componentStylePreview(type: string, style: ComponentStyle): CanvasNode {
@@ -97,24 +133,60 @@ function materializeStyleNode(template: StyleNode, resets: Map<string, Set<strin
   };
 }
 
+// Restore only unchanged preset additions. Edits, new children, deletions and
+// interaction bindings belong to the user and must survive a parent variant.
+function restoreStyleChildren(current: CanvasNode[] | undefined, original: CanvasNode[] | undefined, applied: CanvasNode[] | undefined): CanvasNode[] | undefined {
+  if (sameValue(current, applied)) return structuredClone(original);
+  const restored = (current || []).flatMap((child) => {
+    const before = applied?.find((item) => item.id === child.id);
+    if (!before) return [structuredClone(child)];
+    const base = original?.find((item) => item.id === child.id);
+    if (!base) return sameValue(child, before) ? [] : [structuredClone(child)];
+    const next = structuredClone(child);
+    for (const key of new Set([...Object.keys(base.props), ...Object.keys(before.props)])) {
+      if (!sameValue(child.props[key], before.props[key])) continue;
+      if (Object.prototype.hasOwnProperty.call(base.props, key)) next.props[key] = structuredClone(base.props[key]);
+      else delete next.props[key];
+    }
+    if (sameValue(child.content, before.content)) next.content = base.content;
+    next.children = restoreStyleChildren(child.children, base.children, before.children);
+    return [next];
+  });
+  // A template may temporarily replace a different native child type. Keep its
+  // original off-canvas data, but do not resurrect a child explicitly deleted.
+  for (const child of original || []) if (!applied?.some((item) => item.id === child.id) && !restored.some((item) => item.id === child.id)) restored.push(structuredClone(child));
+  return restored.length || original ? restored : undefined;
+}
+
 export function applyComponentStyle(node: CanvasNode, id: string): CanvasNode | null {
   const config = componentStyles[node.type];
   const style = config?.items.find((item) => item.id === id);
-  const patch = componentStylePatch(node, id);
-  if (!style || !patch) return null;
-  const next = { ...node, styleId: id, type: config.nativeType || node.type, props: { ...node.props, ...patch } };
+  const resolved = resolveComponentStyle(node, id);
+  if (!style || !resolved) return null;
+  const next: CanvasNode = { ...node, styleId: id, styleFrame: style.frame, type: config.nativeType || node.type, props: { ...node.props, ...resolved.patch }, styleState: { seeds: resolved.seeds } };
+  const childrenState = node.styleState?.children;
+  const originalChildren = childrenState ? restoreStyleChildren(node.children, childrenState.original, childrenState.applied) : structuredClone(node.children);
   if (style.children) {
     const resets = new Map<string, Set<string>>();
     const collect = (children: StyleNode[]) => children.forEach((child) => { const keys = resets.get(child.type) || new Set<string>(); Object.keys(child.props).forEach((key) => keys.add(key)); resets.set(child.type, keys); if (child.children) collect(child.children); });
     config.items.forEach((item) => { if (item.children) collect(item.children); });
-    next.children = style.children.map((child, index) => materializeStyleNode(child, resets, node.children?.[index]?.type === child.type ? node.children[index] : undefined));
+    next.children = style.children.map((child, index) => materializeStyleNode(child, resets, originalChildren?.[index]?.type === child.type ? originalChildren[index] : undefined));
     // A visual variant must not delete the user's additional tabs/grid items.
-    for (const child of node.children?.slice(style.children.length) || []) {
+    for (const child of originalChildren?.slice(style.children.length) || []) {
       const template = style.children.find((item) => item.type === child.type);
       if (template) next.children.push(materializeStyleNode(template, resets, child));
     }
   }
-  if (style.content && !hasContent(next.content)) next.content = style.content;
+  if (config.items.some((item) => item.children)) {
+    if (!style.children) next.children = structuredClone(originalChildren);
+    next.styleState!.children = { original: originalChildren, applied: structuredClone(next.children) };
+  }
+  if (config.items.some((item) => item.content)) {
+    const saved = node.styleState?.content;
+    const original = saved && sameValue(node.content, saved.applied) ? saved.original : node.content;
+    next.content = hasContent(original) ? original : style.content || original;
+    next.styleState!.content = { original, applied: next.content };
+  }
   return next;
 }
 

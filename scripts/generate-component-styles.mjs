@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { babelParse, compileTemplate, parse as parseSfc } from '@vue/compiler-sfc';
-import * as library from 'persagy-vant';
+import * as library from 'meri-mobile';
+import { componentLibraryRoot } from '../server/component-library.mjs';
 import { canvasPanelTypes } from '../shared/association-controls.mjs';
 
-const root = '/Users/sunlei/Component/persagy-vant/packages/persagy-mobile/src';
+const root = path.join(componentLibraryRoot(), 'src');
 const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const components = new Map(Object.values(library).flatMap((entry) => {
   const component = entry?.Component || entry;

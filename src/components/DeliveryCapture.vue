@@ -38,5 +38,5 @@ async function capture(value: CanvasArtboard, signal?: AbortSignal) {
 }
 defineExpose({ capture });
 </script>
-<template><div ref="host" class="delivery-capture" aria-hidden="true" inert><PhoneCanvas v-if="board" :key="key" :nodes="board.nodes" preview @patch="patch" /></div></template>
+<template><div ref="host" class="delivery-capture" aria-hidden="true" inert><PhoneCanvas v-if="board" :key="key" :nodes="board.nodes" :background="board.background" :system-bars="board.systemBars" preview @patch="patch" /></div></template>
 <style scoped>.delivery-capture { position: fixed; left: 0; top: 0; width: 390px; height: 844px; pointer-events: none; opacity: 0; z-index: -1; }</style>

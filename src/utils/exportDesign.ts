@@ -1,11 +1,15 @@
 import { getDefinition } from '../data/componentCatalog';
-import type { CanvasArtboard, CanvasNode, PageBuildReport } from '../types';
+import type { CanvasArtboard, CanvasNode, PageBackground, PageSystemBars, PageBuildReport } from '../types';
+import { pageBackgroundClass, pageBackgroundStyle } from './pageBackground';
 import { getComponentDocsUrl } from './componentDocs';
-import { flattenNodes, getBackgroundProps, getBackgroundStyle, getContainerStyle, isContainer } from './nodeTree';
+import { flattenNodes, getBackgroundProps, getBackgroundStyle, getContainerBodyStyle, getContainerFrameStyle, getContainerStyle, isContainer, nativeCompositionTypes } from './nodeTree';
+import { containerFixedSize, containerSizeMode } from './containerSizing';
 import { isCanvasPanel } from './canvasPresentation';
 import { anchoredPanelTypes, associationControls } from '../../shared/association-controls.mjs';
 import { containerExtensionDefinitions, effectiveExtensions, normalizedExtensions } from './containerExtensions';
 import { createContainerExtensionRuntime } from '../../shared/container-extension-runtime.mjs';
+import { getComponentLayoutStyle } from './componentLayout';
+import containerSizingCss from '../containerSizing.css?inline';
 
 const componentNames: Record<string, string> = {
   'tree-select': 'TreeSelect',
@@ -68,24 +72,31 @@ function describeLayout(style: Record<string, string>) {
   return `填充 ${style.background || '默认主题'}；圆角 ${style.borderRadius}；组件间距 ${style.gap}；内边距（上右下左）${['Top', 'Right', 'Bottom', 'Left'].map((side) => style[`padding${side}`]).join('/')}；外边距（上右下左）${['Top', 'Right', 'Bottom', 'Left'].map((side) => style[`margin${side}`]).join('/')}`;
 }
 
-function nodeToVue(node: CanvasNode, depth = 2, anchoredIds = new Set<string>(), allNodes: CanvasNode[] = [], unwrapped = false): string {
+function nodeToVue(node: CanvasNode, depth = 2, anchoredIds = new Set<string>(), allNodes: CanvasNode[] = [], unwrapped = false, nativeSlot = false): string {
   const indent = '  '.repeat(depth);
+  const layout = getComponentLayoutStyle(node);
+  const hasLayout = Object.keys(layout).length > 0;
   // Match ComponentRenderer's layout contribution, not only native component props.
-  const wrap = (value: string) => ['button', 'tag', 'switch', 'stepper', 'progress', 'loading'].includes(node.type)
-    ? `${indent}<div class="designer-padded" style="padding:12px 16px;min-width:0;width:100%;box-sizing:border-box">\n${value}\n${indent}</div>` : value;
+  const wrap = (value: string) => nativeSlot || isCanvasPanel(node) ? value : ['button', 'tag', 'switch', 'stepper', 'progress', 'loading'].includes(node.type)
+      ? `${indent}<div class="designer-padded"${hasLayout ? serializeStyle({ padding: '12px 16px', minWidth: '0', width: '100%', boxSizing: 'border-box', ...layout }) : ' style="padding:12px 16px;min-width:0;width:100%;box-sizing:border-box"'}>\n${value}\n${indent}</div>`
+      : hasLayout ? `${indent}<div class="designer-component"${serializeStyle(layout)}>\n${value}\n${indent}</div>` : value;
   const extensions = Object.fromEntries(Object.entries(effectiveExtensions(node, allNodes)).filter(([, config]) => config.enabled));
+  if (isContainer(node)) {
+    const body = `${indent}  <div class="designer-container"${serializeStyle(getContainerBodyStyle(node))}>\n${(node.children || []).map((child) => nodeToVue(child, depth + 2, anchoredIds, allNodes)).join('\n')}\n${indent}  </div>`;
+    const value = JSON.stringify(extensions).replaceAll('&', '&amp;').replaceAll("'", '&#39;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const content = Object.keys(extensions).length
+      ? `${indent}  <ContainerBehavior :extensions='${value}' :simulate="false" @refresh="handleContainerEvent('${node.id}', 'refresh', $event)" @load="handleContainerEvent('${node.id}', 'load', $event)">\n${body}\n${indent}  </ContainerBehavior>` : body;
+    return `${indent}<div class="designer-container-frame"${serializeStyle(getContainerFrameStyle(node))}>\n${content}\n${indent}</div>`;
+  }
   if (!unwrapped && Object.keys(extensions).length) {
     const value = JSON.stringify(extensions).replaceAll('&', '&amp;').replaceAll("'", '&#39;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-    return `${indent}<ContainerBehavior :extensions='${value}' :simulate="false" @refresh="handleContainerEvent('${node.id}', 'refresh', $event)" @load="handleContainerEvent('${node.id}', 'load', $event)">\n${nodeToVue(node, depth + 1, anchoredIds, allNodes, true)}\n${indent}</ContainerBehavior>`;
-  }
-  if (isContainer(node)) {
-    return `${indent}<div class="designer-container"${serializeStyle(getContainerStyle(node))}>\n${(node.children || []).map((child) => nodeToVue(child, depth + 1, anchoredIds, allNodes)).join('\n')}\n${indent}</div>`;
+    return `${indent}<ContainerBehavior :extensions='${value}' :simulate="false" @refresh="handleContainerEvent('${node.id}', 'refresh', $event)" @load="handleContainerEvent('${node.id}', 'load', $event)">\n${nodeToVue(node, depth + 1, anchoredIds, allNodes, true, nativeSlot)}\n${indent}</ContainerBehavior>`;
   }
   const component = componentNames[node.type] || pascalCase(node.type);
   const props = Object.entries(node.type === 'background' ? getBackgroundProps(node) : node.props)
     .filter(([key]) => !['expanded', 'modelValue', 'show', ...namedModels].includes(key) && !(node.type === 'tree-select' && key === 'expandedKeys'))
     .map(([key, value]) => serializeProp(key, value))
-    .join('') + (node.type === 'background' ? serializeStyle(getBackgroundStyle(node)) : '');
+    .join('') + (node.type === 'background' ? serializeStyle(getBackgroundStyle(node)) : (nativeSlot || isCanvasPanel(node)) && hasLayout ? serializeStyle(layout) : '');
   const model = (Object.prototype.hasOwnProperty.call(node.props, 'modelValue') || selectionTypes.has(node.type)
     ? ` v-model="state['${node.id}']"`
     : node.type === 'work-order-card'
@@ -104,12 +115,19 @@ function nodeToVue(node: CanvasNode, depth = 2, anchoredIds = new Set<string>(),
     ? ` @${node.type === 'number-keyboard' ? 'blur' : node.type === 'overlay' ? 'click' : 'confirm'}="state['${node.id}:show'] = false"` : '';
 
   if (anchoredPanelTypes.includes(node.type)) return `${indent}<div class="association-anchor" :style="anchors['${node.id}']">\n${indent}  <${component}${model}${props}${events}>\n${indent}    <template #reference><span class="association-reference" /></template>\n${indent}  </${component}>\n${indent}</div>`;
-  if (node.children?.length) return `${indent}<${component}${model}${props}${source}${events}${closeEvent}>\n${node.children.map((child) => nodeToVue(child, depth + 1, anchoredIds, allNodes)).join('\n')}\n${indent}</${component}>`;
+  if (node.children?.length) return wrap(`${indent}<${component}${model}${props}${source}${events}${closeEvent}>\n${node.children.map((child) => nodeToVue(child, depth + 1, anchoredIds, allNodes, false, nativeCompositionTypes.has(node.type))).join('\n')}\n${indent}</${component}>`);
   if (node.content !== undefined) return wrap(`${indent}<${component}${model}${props}${source}${events}${closeEvent}>${escapeHtml(node.content).replaceAll('{', '&#123;').replaceAll('}', '&#125;')}</${component}>`);
   return wrap(`${indent}<${component}${model}${props}${source}${events}${closeEvent} />`);
 }
 
-export function toVueSfc(title: string, nodes: CanvasNode[], artboards?: CanvasArtboard[], activeId?: string) {
+export function toVueSfc(title: string, nodes: CanvasNode[], artboards?: CanvasArtboard[], activeId?: string, background?: PageBackground) {
+  const source = buildVueSfc(title, nodes, artboards, activeId, background);
+  const included = artboards?.length ? artboards.flatMap((board) => board.nodes) : nodes;
+  return source + (flattenNodes(included).some(isContainer) ? `\n<style>\n${containerSizingCss}\n</style>\n` : '');
+}
+
+function buildVueSfc(title: string, nodes: CanvasNode[], artboards?: CanvasArtboard[], activeId?: string, background?: PageBackground) {
+  if (artboards?.length === 1) { nodes = artboards[0].nodes; background = artboards[0].background; }
   // Scope model and interaction IDs per page, including imported documents that
   // happen to use the same node IDs on different artboards.
   const pages = artboards && artboards.length > 1 ? artboards.map((board, index) => {
@@ -131,7 +149,7 @@ export function toVueSfc(title: string, nodes: CanvasNode[], artboards?: CanvasA
     return apiComponents.includes(name) ? `${name} as ${name}Api` : name;
   }), ...(hasExtensions ? ['PullRefresh', 'List', 'Sticky'] : [])])].join(', ');
   const componentSetup = apiComponents.map((name) => `const ${name} = ${name}Api.Component;`).join('\n');
-  const toastImport = components.some((node) => node.type === 'toast') ? "import Toast from 'persagy-vant/lib/toast/Toast';\n" : '';
+  const toastImport = components.some((node) => node.type === 'toast') ? "import Toast from 'meri-mobile/lib/toast/Toast';\n" : '';
   const anchoredIds = new Set(components.filter((node) => anchoredPanelTypes.includes(node.type)).map((node) => node.id));
   let anchorSetup = anchoredIds.size ? `\nconst anchors = reactive<Record<string, Record<string, string>>>({});\nfunction openAssociatedControl(targetId: string, sourceId: string) {\n  const source = document.querySelector('[data-association-source="' + CSS.escape(sourceId) + '"]');\n  const rect = source?.getBoundingClientRect();\n  if (rect) anchors[targetId] = { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' };\n  (state as Record<string, unknown>)[targetId + ':show'] = true;\n}\n` : '';
   if (hasExtensions) anchorSetup = anchorSetup.replace('reactive<Record<string, Record<string, string>>>', 'reactive').replace('targetId: string, sourceId: string', 'targetId, sourceId').replace('(state as Record<string, unknown>)', 'state');
@@ -152,12 +170,19 @@ export function toVueSfc(title: string, nodes: CanvasNode[], artboards?: CanvasA
     .join(',\n');
 
   const escapeText = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const pageAttributes = pages
+    ? ` :class='${escapeHtml(codeJson(pages.map(board => pageBackgroundClass(board.background))))}[activeArtboard]' :style='${escapeHtml(codeJson(pages.map(board => pageBackgroundStyle(board.background))))}[activeArtboard]'`
+    : ` class="${escapeText(title.replaceAll(' ', '-').toLowerCase())} ${pageBackgroundClass(background)}"${serializeStyle(pageBackgroundStyle(background))}`;
+  const pageSizingCss = nodes.some(node => isContainer(node) && containerSizeMode(node, 'height') === 'fill')
+    ? 'main { height: 100vh; overflow-y: auto; display: flex; flex-direction: column; box-sizing: border-box; }\nmain > * { flex-shrink: 0; }\nmain > section { display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; }\nmain > section > * { flex-shrink: 0; }\n' : '';
   const template = pages ? `    <nav class="page-navigation" aria-label="页面切换"><select v-model="activeArtboard" aria-label="切换页面">\n${pages.map((board, index) => `      <option :value="${index}">${escapeText(board.title)}</option>`).join('\n')}\n    </select></nav>\n${pages.map((board, index) => `    <section v-if="activeArtboard === ${index}">\n${board.nodes.map(node => nodeToVue(node, 3, anchoredIds, board.nodes)).join('\n')}\n    </section>`).join('\n')}` : nodes.map(node => nodeToVue(node, 2, anchoredIds, nodes)).join('\n');
-  return `<template>\n  <main class="${escapeText(title.replaceAll(' ', '-').toLowerCase())}">\n${template}\n  </main>\n</template>\n\n<script setup${hasExtensions ? '' : ' lang="ts"'}>\nimport { reactive${hasExtensions ? ', defineComponent, h, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, resolveComponent, getCurrentInstance' : `${pages ? ', ref' : ''}${notifySetup ? ', watch' : ''}`} } from 'vue';\n${imports ? `import { ${imports} } from 'persagy-vant';\n` : ''}${hasLazyload ? "import Lazyload from 'persagy-vant/es/lazyload/index.mjs';\n" : ''}${toastImport}import 'persagy-vant/lib/index.css';\n${componentSetup ? `\n${componentSetup}\n` : ''}${pages ? `\nconst activeArtboard = ref(${Math.max(0, pages.findIndex(board => board.id === activeId))});\n` : ''}\nconst state = reactive({\n${stateEntries}\n});\n${anchorSetup}${extensionSetup}${notifySetup ? `\n${notifySetup}\n` : ''}</script>\n\n<style scoped>\nmain { min-height: 100vh; background: var(--van-gray-1); }\n.designer-container { box-sizing: border-box; }\n${pages ? '.page-navigation { padding: 12px; background: white; }\n.page-navigation select { max-width: 100%; padding: 8px 12px; font: inherit; }\n' : ''}${hasExtensions ? '.container-extension-placeholder { display: grid; place-items: center; background: #f3f6fa; color: #7b8798; font-size: 14px; }\n' : ''}${anchoredIds.size ? '.association-anchor { position: fixed; left: 50%; top: 30%; width: 1px; height: 1px; pointer-events: none; }\n.association-reference { display: block; width: 100%; height: 100%; }\n' : ''}</style>\n`;
+  return `<template>\n  <main${pageAttributes}>\n${template}\n  </main>\n</template>\n\n<script setup${hasExtensions ? '' : ' lang="ts"'}>\nimport { reactive${hasExtensions ? ', defineComponent, h, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, resolveComponent, getCurrentInstance' : `${pages ? ', ref' : ''}${notifySetup ? ', watch' : ''}`} } from 'vue';\n${imports ? `import { ${imports} } from 'meri-mobile';\n` : ''}${hasLazyload ? "import Lazyload from 'meri-mobile/es/lazyload/index.mjs';\n" : ''}${toastImport}import 'meri-mobile/lib/index.css';\n${componentSetup ? `\n${componentSetup}\n` : ''}${pages ? `\nconst activeArtboard = ref(${Math.max(0, pages.findIndex(board => board.id === activeId))});\n` : ''}\nconst state = reactive({\n${stateEntries}\n});\n${anchorSetup}${extensionSetup}${notifySetup ? `\n${notifySetup}\n` : ''}</script>\n\n<style scoped>\nmain { min-height: 100vh; }\n${pageSizingCss}.designer-container { box-sizing: border-box; }\n${pages ? '.page-navigation { padding: 12px; background: white; }\n.page-navigation select { max-width: 100%; padding: 8px 12px; font: inherit; }\n' : ''}${hasExtensions ? '.container-extension-placeholder { display: grid; place-items: center; background: #f3f6fa; color: #7b8798; font-size: 14px; }\n' : ''}${anchoredIds.size ? '.association-anchor { position: fixed; left: 50%; top: 30%; width: 1px; height: 1px; pointer-events: none; }\n.association-reference { display: block; width: 100%; height: 100%; }\n' : ''}</style>\n`;
 }
 
-export function toJson(title: string, nodes: CanvasNode[], report?: PageBuildReport, artboards?: CanvasArtboard[], activeArtboardId?: string) {
-  return JSON.stringify({ schema: 'compose/v1', title, components: nodes, ...(report ? { report } : {}), ...(artboards?.length ? { artboards, activeArtboardId } : {}) }, null, 2);
+export function toJson(title: string, nodes: CanvasNode[], report?: PageBuildReport, artboards?: CanvasArtboard[], activeArtboardId?: string, background?: PageBackground, systemBars?: PageSystemBars) {
+  if (artboards?.length) background = (artboards.find(board => board.id === activeArtboardId) || artboards[0]).background;
+  if (artboards?.length) systemBars = (artboards.find(board => board.id === activeArtboardId) || artboards[0]).systemBars;
+  return JSON.stringify({ schema: 'compose/v1', title, components: nodes, ...(background ? { background } : {}), ...(systemBars ? { systemBars } : {}), ...(report ? { report } : {}), ...(artboards?.length ? { artboards, activeArtboardId } : {}) }, null, 2);
 }
 
 export function toMarkdown(title: string, nodes: CanvasNode[], report?: PageBuildReport, artboards?: CanvasArtboard[]): string {
@@ -169,11 +194,16 @@ export function toMarkdown(title: string, nodes: CanvasNode[], report?: PageBuil
       if (isContainer(node)) {
         const name = String(node.props.name || '容器组').replaceAll('|', '\\|');
         const style = getContainerStyle(node);
-        rows.push(`| ${sequence} | ${name} | 容器 | ${parent} | ${describeLayout(style)} |`);
+        const size = (axis: 'width' | 'height') => {
+          const mode = containerSizeMode(node, axis);
+          return mode === 'fixed' ? `Fixed 固定 ${containerFixedSize(node, axis) ?? (axis === 'width' ? 320 : 100)}px` : mode === 'hug' ? 'Hug 撑开' : 'Fill 填充';
+        };
+        rows.push(`| ${sequence} | ${name} | 容器 | ${parent} | 宽度 ${size('width')}；高度 ${size('height')}；${describeLayout(style)} |`);
         visit(node.children || [], sequence, `${name}（${sequence}）`);
       } else {
         const definition = getDefinition(node.type);
-        rows.push(`| ${sequence} | ${definition.name} | \`${definition.englishName}\` | ${parent} | ${definition.description}${node.type === 'background' ? `；${describeLayout(getBackgroundStyle(node))}` : ''} |`);
+        const layout = Object.entries(getComponentLayoutStyle(node)).map(([key, value]) => `${kebabCase(key)}: ${value}`).join('；');
+        rows.push(`| ${sequence} | ${definition.name} | \`${definition.englishName}\` | ${parent} | ${definition.description}${node.type === 'background' ? `；${describeLayout(getBackgroundStyle(node))}` : ''}${layout ? `；${layout.replaceAll('|', '\\|')}` : ''} |`);
         if (node.children?.length) visit(node.children, sequence, `${definition.name}（${sequence}）`);
       }
     });
@@ -191,7 +221,7 @@ export function toMarkdown(title: string, nodes: CanvasNode[], report?: PageBuil
     return `- ${name}（${node.id}）：[${definition.name}](${getComponentDocsUrl(kind)})，${config.enabled ? '启用' : '停用'}；参数 ${JSON.stringify(config.props)}。`;
   }));
 
-  return `# ${title}\n\n由 Compose 生成。\n\n## 页面结构\n\n| 顺序 | 组件 / 容器 | 代码名 | 父级 | 职责 / 布局 |\n| --- | --- | --- | --- | --- |\n${rows.join('\n')}\n\n## 组件复用清单\n\n${links.join('\n')}\n${extensionNotes.length ? `\n## 容器扩展\n\n${extensionNotes.join('\n')}\n\n编辑态不执行扩展。预览模拟刷新和加载；Vue 导出保留真实组件、懒加载注册及 containerDataHandlers 接口接入位置。容器加载状态不写入设计文档。\n` : ''}\n## 规范落实项\n\n- 页面和容器采用纵向自动布局，容器的填充、圆角、内外边距和组件间距均保留在导出中。\n- 业务组件 Props 来自 Persagy Vant 公开 API；容器为页面布局元素。\n- 设计 JSON 保存完整父子关系，Vue 代码使用嵌套布局容器。\n${report ? skillReportMarkdown(report) : ''}`;
+  return `# ${title}\n\n由 Compose 生成。\n\n## 页面结构\n\n| 顺序 | 组件 / 容器 | 代码名 | 父级 | 职责 / 布局 |\n| --- | --- | --- | --- | --- |\n${rows.join('\n')}\n\n## 组件复用清单\n\n${links.join('\n')}\n${extensionNotes.length ? `\n## 容器扩展\n\n${extensionNotes.join('\n')}\n\n编辑态不执行扩展。预览模拟刷新和加载；Vue 导出保留真实组件、懒加载注册及 containerDataHandlers 接口接入位置。容器加载状态不写入设计文档。\n` : ''}\n## 规范落实项\n\n- 页面和容器采用纵向自动布局，容器的填充、圆角、内外边距和组件间距均保留在导出中。\n- 业务组件 Props 来自 Meri Mobile 公开 API；容器为页面布局元素。\n- 设计 JSON 保存完整父子关系，Vue 代码使用嵌套布局容器。\n${report ? skillReportMarkdown(report) : ''}`;
 }
 
 function skillReportMarkdown(report: PageBuildReport) {

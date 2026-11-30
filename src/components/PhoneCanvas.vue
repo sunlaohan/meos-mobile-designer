@@ -7,7 +7,9 @@ import CanvasTreeNode from './CanvasTreeNode.vue';
 import DynamicPanelRenderer from './DynamicPanelRenderer.vue';
 import AssociatedEditBar from './AssociatedEditBar.vue';
 import { getDefinition } from '../data/componentCatalog';
-import type { CanvasNode, ComponentType } from '../types';
+import type { CanvasNode, ComponentType, PageBackground, PageSystemBars } from '../types';
+import { pageBackgroundClass, pageBackgroundStyle } from '../utils/pageBackground';
+import { pageSystemBarsStyle } from '../utils/pageSystemBars';
 import { canvasPresentation, panelForSelection, reconcilePanelStack } from '../utils/canvasPresentation';
 import { canHaveChildren, findNode, flattenNodes } from '../utils/nodeTree';
 import { createCanvasDrag } from '../utils/canvasDrag';
@@ -15,6 +17,8 @@ import { createCanvasDrag } from '../utils/canvasDrag';
 const props = withDefaults(
   defineProps<{
     nodes: CanvasNode[];
+    background?: PageBackground;
+    systemBars?: PageSystemBars;
     selectedIds?: string[];
     zoom?: number;
     preview?: boolean;
@@ -55,6 +59,8 @@ let fixedObserver: ResizeObserver | undefined;
 let topFixedObserver: ResizeObserver | undefined;
 const stageStyle = computed(() => ({ width: `${390 * scale.value}px`, height: `${844 * scale.value}px` }));
 const phoneStyle = computed(() => ({
+  ...pageBackgroundStyle(props.background),
+  ...pageSystemBarsStyle(props.systemBars),
   transform: `scale(${scale.value})`,
   '--phone-fixed-height': `${fixedHeight.value}px`,
   '--phone-top-fixed-height': `${topFixedHeight.value}px`,
@@ -133,7 +139,7 @@ function updatePanelShow(node: CanvasNode, show: boolean) {
   if (props.preview || node.props.show === true) emit('patch', node.id, { show });
 }
 
-watch(() => `${props.preview}:${props.editingPanelId || ''}:${props.selectedIds.join(',')}:${treeOrder.value}:${topFixedHeight.value}`, async (_value, _previous, onCleanup) => {
+watch(() => `${props.preview}:${props.editingPanelId || ''}:${props.selectedIds.join(',')}:${treeOrder.value}:${topFixedHeight.value}:${props.systemBars?.showStatusBar}:${props.systemBars?.showHomeIndicator}`, async (_value, _previous, onCleanup) => {
   let active = true;
   onCleanup(() => { active = false; });
   if (props.preview) return;
@@ -185,8 +191,8 @@ function drop(event: DragEvent, index = props.nodes.length, parentId: string | n
 
 <template>
   <div class="phone-stage" :class="{ 'phone-stage--preview': preview }" :style="stageStyle">
-    <div class="phone-frame" :class="{ 'phone-frame--preview': preview, 'phone-frame--editing-associated': !!editingPanel }" :style="phoneStyle" @click.self="emit('select', null)" @click.capture="captureTrigger" @pointerdown="startCanvasDrag" @dragstart.prevent>
-      <div class="status-bar" aria-hidden="true">
+    <div class="phone-frame" :class="[pageBackgroundClass(background), { 'phone-frame--preview': preview, 'phone-frame--editing-associated': !!editingPanel }]" :style="phoneStyle" @click.self="emit('select', null)" @click.capture="captureTrigger" @pointerdown="startCanvasDrag" @dragstart.prevent>
+      <div v-if="systemBars?.showStatusBar === true" class="status-bar" aria-hidden="true">
         <span>9:41</span>
         <div class="status-icons"><span>▮▮▮</span><span>◒</span><span class="battery" /></div>
       </div>
@@ -286,7 +292,7 @@ function drop(event: DragEvent, index = props.nodes.length, parentId: string | n
           </template>
         </DynamicPanelRenderer>
       </div>
-      <div class="phone-bottom-safe-area" aria-hidden="true">
+      <div v-if="systemBars?.showHomeIndicator === true" class="phone-bottom-safe-area" aria-hidden="true">
         <div class="home-indicator" />
       </div>
     </div>

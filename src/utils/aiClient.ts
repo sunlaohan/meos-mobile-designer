@@ -1,19 +1,28 @@
 import type { AiModel, GeneratedPage, PageBuildRequest } from '../types';
 import { accounts, authHeaders, generationRequestLimit } from './accountClient';
+import { generateWithFallback, GenerationFailure, type GenerationFallback } from './generationFallback';
+
+let knownModels: AiModel[] = [];
 
 async function readResponse<T>(response: Response): Promise<T> {
   let body;
   try { body = await response.json(); }
-  catch { throw new Error(response.status === 413 ? '本次附件合计过大，请压缩图片或减少附件后重试。' : response.status === 429 ? '请求过于频繁，请稍后重试。' : '页面生成服务暂时不可用，请稍后重试。'); }
-  if (!response.ok) throw new Error(body.error || `请求失败（HTTP ${response.status}）。`);
+  catch { throw new GenerationFailure(response.status === 413 ? '本次附件合计过大，请压缩图片或减少附件后重试。' : response.status === 429 ? '请求过于频繁，请稍后重试。' : '页面生成服务暂时不可用，请稍后重试。', response.status >= 500); }
+  if (!response.ok) throw new GenerationFailure(body.error || `请求失败（HTTP ${response.status}）。`, body.fallbackAllowed === true);
   return body as T;
 }
 
 export async function fetchAiModels(refresh = false) {
-  return readResponse<{ models: AiModel[]; defaultModel: string }>(await fetch(`/api/ai/models${refresh ? '?refresh=1' : ''}`, { headers: await authHeaders(), signal: AbortSignal.timeout(20000) }));
+  const result = await readResponse<{ models: AiModel[]; defaultModel: string; warnings?: string[] }>(await fetch(`/api/ai/models${refresh ? '?refresh=1' : ''}`, { headers: await authHeaders(), signal: AbortSignal.timeout(25000) }));
+  knownModels = result.models;
+  return result;
 }
 
-export async function generatePageWithAi(request: PageBuildRequest, signal: AbortSignal) {
+export async function generatePageWithAi(request: PageBuildRequest, signal: AbortSignal, onFallback?: (event: GenerationFallback) => void) {
+  return generateWithFallback(request, signal, { models: knownModels, attempt: generateAttempt, onFallback });
+}
+
+async function generateAttempt(request: PageBuildRequest, signal: AbortSignal) {
   const body = JSON.stringify(request);
   if (new TextEncoder().encode(body).byteLength > generationRequestLimit()) throw new Error('本次附件合计过大，请压缩图片或减少附件后重试。');
   const headers = { 'Content-Type': 'application/json', ...await authHeaders() };
@@ -32,7 +41,7 @@ export async function generatePageWithAi(request: PageBuildRequest, signal: Abor
         failures = 0;
         if (!data) throw new Error('生成任务已失效，请重新生成。');
         if (data.status === 'completed') return data.result as GeneratedPage;
-        if (data.status === 'failed' || data.status === 'cancelled') throw new Error(data.error || '生成已取消，请重新生成。');
+        if (data.status === 'failed' || data.status === 'cancelled') throw new GenerationFailure(data.error || '生成已取消，请重新生成。', data.status === 'failed' && data.result?.failure?.fallbackAllowed === true);
       }
       await pause(1500, signal);
     }

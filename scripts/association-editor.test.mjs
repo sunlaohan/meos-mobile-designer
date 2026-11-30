@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { createSSRApp } from 'vue';
-import PersagyVant from 'persagy-vant';
+import MeriMobile from 'meri-mobile';
 import { renderToString } from 'vue/server-renderer';
 
 function buttonsWithClass(html, ...classes) {
@@ -105,7 +105,7 @@ test('关联清单覆盖当前组件库所有具有 show 接口的独立控件�
     const { canvasPanelTypes, panelSlotTypes } = await import('../shared/association-controls.mjs');
     const { bindPanel } = await server.ssrLoadModule('/src/utils/panelInteractions.ts');
     const { canvasPresentation } = await server.ssrLoadModule('/src/utils/canvasPresentation.ts');
-    const app = createSSRApp({}); app.use(PersagyVant);
+    const app = createSSRApp({}); app.use(MeriMobile);
     const available = componentCatalog.filter(({ type }) => type !== 'tag' && app.component(`van-${type}`)?.props?.show !== undefined).map(({ type }) => type);
     assert.deepEqual([...canvasPanelTypes].sort(), available.sort());
     assert.equal(canvasPanelTypes.length, 26);

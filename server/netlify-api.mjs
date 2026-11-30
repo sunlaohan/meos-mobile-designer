@@ -54,6 +54,6 @@ export function createNetlifyHandler(environment, options = {}) {
         throw new AccountError('生成任务启动失败，请稍后重试。', 503);
       }
       return send(response, 202, { jobId });
-    } catch (error) { send(response, error instanceof AccountError || error instanceof AiError ? error.status : 500, { error: error instanceof AccountError || error instanceof AiError ? error.message : '页面生成服务发生错误，请稍后重试。' }); }
+    } catch (error) { send(response, error instanceof AccountError || error instanceof AiError ? error.status : 500, { error: error instanceof AccountError || error instanceof AiError ? error.message : '页面生成服务发生错误，请稍后重试。', fallbackAllowed: error instanceof AiError && error.fallbackAllowed }); }
   }]);
 }

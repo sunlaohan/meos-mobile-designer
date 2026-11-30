@@ -4,6 +4,7 @@ import { createNetlifyHandler } from '../server/netlify-api.mjs';
 import { createGenerationWorker } from '../server/generation-worker.mjs';
 import { workerToken, validWorkerToken } from '../server/generation-jobs.mjs';
 import { AccountError } from '../server/account-core.mjs';
+import { AiError } from '../server/ai-core.mjs';
 
 const id = 'ab000000-0000-4000-8000-000000000001';
 const secret = 'test-session-secret';
@@ -82,4 +83,17 @@ test('Worker rejects unsigned input and atomically claims each generation once',
   const unsigned = request('/internal/designer-generate', { jobId: id }); await worker(unsigned); assert.equal(claims, 0);
   for (let i = 0; i < 2; i++) await worker(request('/internal/designer-generate', { jobId: id }, { 'X-Designer-Worker': workerToken(id, secret) }));
   assert.equal(generated, 1); assert.deepEqual(results, [[id, { title: 'test', nodes: [] }]]);
+});
+
+test('Worker 将可切换标记写入失败元信息，用户输入错误不触发直连', async () => {
+  for (const [error, expected] of [[new AiError('模型网关超时', 504), true], [new AiError('输入校验错误', 400), false], [new AiError('模型权限不足', 403, true), true]]) {
+    const failed = [];
+    const worker = createGenerationWorker(environment, {
+      jobs: { claim: async () => ({ prompt: 'test' }), fail: async (...args) => failed.push(args), status: async () => 'running' },
+      ai: async () => ({ generate: async () => { throw error; } }),
+    });
+    await worker(request('/internal/designer-generate', { jobId: id }, { 'X-Designer-Worker': workerToken(id, secret) }));
+    assert.equal(failed.length, 1);
+    assert.deepEqual(failed[0], [id, error.message, { fallbackAllowed: expected, status: error.status }]);
+  }
 });

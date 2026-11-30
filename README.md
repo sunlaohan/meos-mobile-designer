@@ -1,15 +1,15 @@
 # Compose
 
-基于 Vue 3、TypeScript 和 `persagy-vant` 的 Web 可视化移动端页面设计平台，界面名称为 **Compose**。支持拖拽搭建、图层与属性编辑、AI 生成、真实组件交互预览，以及 Vue 单文件组件、设计 JSON 和中文组件说明导出，适用于巡检、工单、表单和详情等移动业务页面的原型与开发交付。
+基于 Vue 3、TypeScript 和 `meri-mobile` 的 Web 可视化移动端页面设计平台，界面名称为 **Compose**。支持拖拽搭建、图层与属性编辑、AI 生成、真实组件交互预览，以及 Vue 单文件组件、设计 JSON 和中文组件说明导出，适用于巡检、工单、表单和详情等移动业务页面的原型与开发交付。
 
-组件缩略图、画布和预览均使用真实组件，属性面板来自组件中文 README 的公开 API；AI 生成读取组件库配套的 `use-persagy-vant` Skill 与组件文档。当前本地验证使用 `persagy-vant 0.0.54`，实际版本以链接的组件包为准。
+组件缩略图、画布和预览均使用真实组件，属性面板来自组件中文 README 的公开 API；AI 生成读取组件库配套的 `use-meri-mobile` Skill 与组件文档。当前本地验证使用 `meri-mobile 0.0.57`，实际版本以链接的组件包为准。正式 npm 包未包含元数据生成所需的 `src/` 和 `vant.config.mjs`，本平台目前仍需链接同版本完整组件库工作区。
 
 ## 技术栈
 
 | 部分 | 技术 |
 | --- | --- |
 | 编辑器 | Vue 3.2.38、TypeScript 5、Vite 5 |
-| 移动端组件 | `persagy-vant`，通过本地源码链接接入 |
+| 移动端组件 | `meri-mobile`，通过本地源码链接接入 |
 | 图标 | `lucide-vue-next` 与组件库内置图标 |
 | AI 接口 | Node.js + Vite 服务端插件，调用 OpenAI 兼容网关 |
 | 账号与数据 | Supabase Auth、Postgres + RLS、多文档云端存储 |
@@ -22,18 +22,18 @@
 
 - Node.js 20 或更高版本；当前验证环境为 Node.js 20.20.0。
 - pnpm 10.33.0，与 `package.json` 的 `packageManager` 一致。
-- 可用的 `persagy-vant` 组件库源码，包含构建产物及配套 Skill。组件库需按自身说明完成依赖安装和构建。
+- 可用的 `meri-mobile` 组件库源码，包含构建产物及配套 Skill。组件库需按自身说明完成依赖安装和构建。
 
 **本仓库不包含组件库源码，当前也不是仅安装 npm 组件包即可独立运行的项目。** 元数据生成会读取以下组件包内容，请使用有访问权限的组件库完整工作区：
 
 ```text
-persagy-vant/packages/persagy-mobile/
+meos-meri-mobile/packages/meri-mobile/
 ├── package.json
 ├── vant.config.mjs
 ├── src/                         # 各组件 README.zh-CN.md、示例、类型和样式变量
 ├── es/                          # ESM 构建产物，包含 icon/gif.mjs
 ├── lib/                         # 组件构建产物及 index.css
-└── skills/use-persagy-vant/      # SKILL.md 与 references/
+└── skills/use-meri-mobile/      # SKILL.md 与 references/
 ```
 
 ### 2. 克隆仓库并检查本地路径
@@ -43,16 +43,17 @@ git clone https://github.com/sunlaohan/meos-mobile-designer.git
 cd meos-mobile-designer
 ```
 
-当前代码沿用开发机目录配置：
+组件库通过本地依赖链接，脚本与开发服务器从安装后的依赖自动定位源码、构建产物和 Skill：
 
 | 配置位置 | 当前值 | 在其他电脑运行时的调整 |
 | --- | --- | --- |
-| `package.json` → `dependencies.persagy-vant` | `link:/Users/sunlei/Component/persagy-vant/packages/persagy-mobile` | 改为实际组件包目录的 `link:` 路径 |
-| `scripts/generate-component-metadata.mjs` → `componentRoot` | `/Users/sunlei/Component/persagy-vant/packages/persagy-mobile/src` | 改为实际组件包的 `src` 目录 |
-| `scripts/generate-component-styles.mjs` → `root` | `/Users/sunlei/Component/persagy-vant/packages/persagy-mobile/src` | 改为实际组件包的 `src` 目录 |
-| `vite.config.ts` → `server.fs.allow` | `/Users/sunlei/project/meos-mobile-designer`、`/Users/sunlei/Component/persagy-vant` | 改为本项目与组件库的实际目录 |
+| `package.json` → `dependencies.meri-mobile` | `link:/Users/sunlei/Component/meos-meri-mobile/packages/meri-mobile` | 改为实际组件包目录的 `link:` 路径 |
+| `server/component-library.mjs` → `componentLibraryRoot()` | 从 `meri-mobile/package.json` 解析实际安装目录 | 无需另改脚本或 Vite 文件访问路径 |
+| 组件 Skill | `skills/use-meri-mobile/` | 本地生成与 Netlify 文档打包共用同一读取器 |
 
-修改路径后执行 `pnpm install`，同步更新锁文件。开发机路径一致时可直接使用现有配置。需要重新链接组件包时，也可执行 `pnpm add "persagy-vant@link:/实际路径/persagy-vant/packages/persagy-mobile"`。
+修改路径后执行 `pnpm install`，同步更新锁文件。开发机路径一致时可直接使用现有配置。需要重新链接组件包时，也可执行 `pnpm add "meri-mobile@link:/实际路径/meos-meri-mobile/packages/meri-mobile"`。
+
+组件库更名或移动后，执行 `pnpm install && pnpm generate:metadata && pnpm service:restart`，避免旧链接和开发服务器缓存残留。设计 JSON 的组件类型、节点 ID 和业务属性不随依赖包名更改。
 
 ### 3. 安装并启动
 
@@ -79,6 +80,7 @@ cp .env.example .env.local
 DESIGNER_LLM_BASE_URL=https://sandbox.meos.center/bill-token-server/v1
 DESIGNER_LLM_API_KEY=填写你有权限使用的网关密钥
 DESIGNER_LLM_DEFAULT_MODEL=gemini-3.8-flash
+DESIGNER_LLM_TIMEOUT_MS=180000
 ```
 
 | 变量 | 说明 |
@@ -86,8 +88,12 @@ DESIGNER_LLM_DEFAULT_MODEL=gemini-3.8-flash
 | `DESIGNER_LLM_BASE_URL` | 提供 `/models` 与 `/chat/completions` 的兼容网关地址；默认使用项目现有公司网关 |
 | `DESIGNER_LLM_API_KEY` | 服务端模型密钥，启用 AI 功能时必填 |
 | `DESIGNER_LLM_DEFAULT_MODEL` | 默认模型 ID；需由网关提供，并符合 `server/ai-core.mjs` 的型号白名单 |
+| `DESIGNER_LLM_TIMEOUT_MS` | 单次生成请求超时，默认 180000 毫秒，可设 1000–240000；模型列表最多等待 20 秒，整个生成最多 7 分钟 |
+| `DESIGNER_LLM_DEEPSEEK_API_KEY` | 可选的 DeepSeek 官方直连密钥；仅在服务端配置，启用后将直连选项追加到模型列表末尾 |
 
 保存后重启开发或预览服务。密钥只由 Node 服务读取，不使用 `VITE_` 前缀；`.env.local` 已加入 Git 忽略规则。浏览器调用同源 `/api/ai/models` 和 `/api/ai/generate`，不会接收密钥。自行更换网关时，还需检查型号白名单与图片输入兼容性。
+
+生成请求会对 DeepSeek 显式请求非思考的 JSON 输出模式，对精选的 Gemini Flash 使用低推理等级，减少推理内容提前耗尽输出额度和过长等待的情况。规划或页面 JSON 被截断时，使用同一模型和完整原始输入，将该阶段的输出额度加倍重试一次；仍截断则明确报错，不拼接残缺 JSON 或写入不完整画板。结构、公开属性和交互关系校验照常执行。
 
 ## 基本使用
 
@@ -134,7 +140,7 @@ pnpm preview
 - 当前设计器目录包含 110 个组件定义，生成 119 项属性元数据及 91 类组件的文档样式；公开属性结合中文 README 与组件运行时声明同步，资源分类和排序跟随官网中文导航，部分入口按编辑器规则隐藏或仅提供文档
 - 组件使用真实缩略图和文档示例数据；独立弹层在图层中选择后预览
 - 组件分类、搜索、点击添加与拖拽到画布
-- 公司模型网关接入：每家精选一个对话模型、刷新列表并记住选择，首次默认 Gemini；根据已安装 `use-persagy-vant` 和组件文档生成可编辑草稿
+- 公司模型网关接入：每家精选一个对话模型、刷新列表并记住选择，首次默认 Gemini；根据已安装 `use-meri-mobile` 和组件文档生成可编辑草稿
 - 只需选择模型并描述需求；模型自动推断页面类型、状态与标题，标题同步到导航栏、画板名称和导出文档
 - 图片上传、粘贴和拖入，代码/文本附件上传；缩略图、图片放大、代码预览与移除，附件作为模型生成参考
 - 390 × 844 移动画布、纵向自动布局、50%–150% 缩放、组件排序
@@ -144,6 +150,8 @@ pnpm preview
 - 图层视图、Shift 首尾连续选择、⌘/Ctrl 单击逐个加选或取消、撤销/重做、复制、删除、上移/下移和键盘快捷键
 - 图层拖拽支持直接跨组、左右调整层级、拖出多层分组、悬停展开折叠组、渐进式边缘滚动，以及跟手浮层和按目标层级缩进的落点线；Esc 或拖到列表外取消，松手才提交，可撤销
 - 单个组件、已有容器或同一层级的多个图层均可创建父级容器，支持多层嵌套、容器属性编辑与解组
+- 单个组件无需编组即可调整填充颜色、圆角和一组四向边距，支持规范变量、自定义尺寸和恢复默认；画布、预览、保存及 Vue/JSON 导出保留设置，文件上传的表单样式可直接覆盖默认留白
+- 选中组件或容器后，右侧「恢复默认」可一键还原当前样式的外观、尺寸和边距；保留样式选择、文案、数据、交互及子图层，支持撤销、重做与自动保存，已是默认值时按钮禁用
 - 邮箱账号登录、一次性激活码注册、多页面云端保存、重命名及旧本机文档导入
 - 新窗口交互预览
 - 动作栏固定在手机底部；弹出面板不占页面流，选中面板图层可临时预览，保持文档默认收起状态
@@ -203,7 +211,7 @@ Vue 单文件导出内置同一运行时及所需依赖，自动注册懒加载�
 
 ## 组件元数据同步
 
-`pnpm dev` 和 `pnpm build` 会先执行 `scripts/generate-component-metadata.mjs`，从本机 `persagy-vant` 的中文 README 重新生成属性元数据。因此组件库新增或修改公开 Props 后，设计器无需手动维护第二份 API 表。
+`pnpm dev` 和 `pnpm build` 会先执行 `scripts/generate-component-metadata.mjs`，从本机 `meri-mobile` 的中文 README 重新生成属性元数据。因此组件库新增或修改公开 Props 后，设计器无需手动维护第二份 API 表。
 
 同一脚本还会从组件库实际加载的 `lib/index.css` 同步规范变量，并结合公共变量声明区分公共规范与组件变量。属性选择后保存 `var(--van-*)` 引用，画布、交互预览、设计 JSON 和 Vue 导出均保留引用。参与组件内部数值运算的属性保留原有输入方式。
 
@@ -223,11 +231,15 @@ Vue 单文件导出内置同一运行时及所需依赖，自动注册懒加载�
 
 模型列表从网关 `/models` 获取并缓存 5 分钟，再按 `server/ai-core.mjs` 的固定选型表每家保留一个型号。当前白名单涵盖 Google、DeepSeek、阿里、OpenAI、Anthropic、智谱、月之暗面、腾讯、MiniMax 和小米；具体模型 ID 以代码为准。该列表是项目内的适配配置，不代表模型服务商的最新型号、价格排序或当前密钥的调用权限。
 
-可手动刷新型号列表；只返回网关当前仍提供的已审查型号，不把新增/未知型号自动加入下拉框。默认仍为 Gemini，原先记住的型号若已移除会回到默认。网关列出的型号不代表当前密钥一定有权限，401/403/429 和超时会明确提示；不会自动改用其他模型或离线结果。生成中可取消，失败保留原画板，成功结果可以撤销。生成过程中修改画板会阻止迟到结果覆盖当前内容。
+可手动刷新型号列表；只返回网关当前仍提供的已审查型号，不把新增/未知型号自动加入下拉框。默认仍为 Gemini，原先记住的型号若已移除会回到默认。网关列出的型号不代表当前密钥一定有权限，401/403/429 和超时会明确提示；配置直连后按下述规则自动重试一次，不使用离线结果。生成中可取消，失败保留原画板，成功结果可以撤销。生成过程中修改画板会阻止迟到结果覆盖当前内容。
+
+配置 `DESIGNER_LLM_DEEPSEEK_API_KEY` 后，列表末尾新增 `deepseek-flash（直连）`，使用固定官方地址 `https://api.deepseek.com` 和独立密钥；公司中转选项及默认选择保留。当前适配型号以 [DeepSeek 官方接口说明](https://api-docs.deepseek.com/) 为准，直连支持文本与图片输入。中转模型生成出现模型响应、超时或输出校验错误时，界面先展示原错误和“已自动切换至 DeepSeek 直连”的说明，再使用原始需求及全部附件完整重试一次，并同步下拉框选择。切换说明在等待区持续展示，结果报告保留来源和原因；直连再次失败会展示两次原因并停止。用户取消、登录失效、输入校验失败或服务并发已满时不自动重试。中转模型列表不可用时，仍可使用已配置的直连，并提示列表错误。直连只通过服务端请求，浏览器与构建产物不包含密钥；Netlify 使用相同服务端环境变量，配置及发布需单独执行。
 
 每次生成分两次模型调用：先读取真实 Skill 和组件目录盘点元素、选择组件，再读取所选组件的完整 README、可用 demo、类型与样式变量文档，生成页面 JSON。服务端按设计器实际组件目录校验属性、布尔/数值/枚举类型、默认插槽、节点标识和面板目标，并拒绝 HTML/脚本、原型污染、通用弹层与组件样式覆盖。最多 100 个节点、10 层嵌套。模型可产生设计或语义偏差，自动结构检查并非完整 Skill/业务验收；需检查构建说明中的示例数据、能力缺口和配置占位提示。
 
 涉及组件交互时，规划阶段同时列出具体入口、事件和目标实例。生成后服务端按稳定节点 ID 补齐 `actions`，同类字段和面板分别绑定；支持的事件与手动交互编辑器共用清单，包括字段/按钮点击、导航栏左右操作、动作栏主/次/图标/更多操作、工单操作。弹出控件默认收起，并校验从页面到嵌套面板的入口可达性，拒绝无入口面板、失效目标和组件不支持的事件。交互缺失时使用同一模型和已读取文档自动修正一次；仍不完整则报错并保留原画板，不以「交互待接入」替代可实现的绑定。生成摘要、构建报告及导出会保留实际关系；数据查询、提交接口、选择结果回填与业务校验仍需接入。
+
+Gemini 与 DeepSeek 请求启用 JSON 对象输出。网关即使标记 `finish_reason=stop`，返回内容仍须经过严格 JSON 解析；格式错误与输出超长共用每阶段最多一次完整重试，不拼接或猜补损坏内容。交互规划中的错误事件、无效引用及将行内选择器当作弹层目标等问题，会携带具体校验原因向同一模型请求一次完整修正，保留已有字段和选择器；所有画板规划通过后才开始生成组件。`picker`、`datetime-picker` 等行内控件需要弹出使用时，由内容/表单面板承载。401/403/429、内容拒绝和网关超时不作为 JSON 错误重试；HTTP 504 会明确标识网关等待上游超时。
 
 `pnpm generate:metadata` 同步服务端组件目录。`pnpm preview` 同样注册模型接口；直接静态托管 `dist` 不包含 Node 服务，需要另行部署或反向代理这些接口。模型接口已验证 Supabase 登录和激活状态；对外部署时还应添加业务用量限制。
 
@@ -235,6 +247,22 @@ Vue 单文件导出内置同一运行时及所需依赖，自动注册懒加载�
 
 - 官网入口：`/`；用户登录入口：`/login`，账号工作空间：`/app`。邮箱即登录账号，注册需输入邮箱、密码及有效激活码，并通过邮件验证。忘记密码时在登录页发送重设链接；忘记邮箱时，管理员可在激活码后台按领取备注或激活码核对注册邮箱。
 - 管理入口：`/?admin=1`。固定用户名通过服务端配置指定；密码仅存 scrypt 哈希。支持批量生成 1–100 个强随机激活码、备注、复制、状态筛选、按邮箱搜索及删除。每个码仅能注册一次，数据库在注册事务中原子核销；删除使用软删除，保留数据库审计信息且不影响已注册账号。
+
+### 管理后台与运营数据
+
+账号、登录与后台的文字入口统一复用 `src/components/TextButton.vue`，导出弹窗的页面选择操作也使用同一组件。默认使用原生 `button type="button"`，传入 `href` 时使用原生链接。点击热区按文字/图标宽度收紧，不占整行；hover 仅变色、不加下划线，键盘聚焦保留独立描边。支持强调/次要色、禁用和加载态；禁用/加载中的链接移除跳转地址和 Tab 焦点，避免误跳转。登录页“管理后台”位于右侧登录区右上角。
+
+登录页入口统一为“管理后台”，旧的 `/?admin=1` 链接继续可用。后台包含运营概览、激活码管理、用户管理、页面记录、AI 任务、服务状态。用户/页面查询只读，仅展示邮箱、标题、时间、状态等元数据，不读取设计正文；列表按服务端分页（每页 25 条），可搜索、筛选并导出当前页 CSV（包含邮箱，请妥善保管）。CSV 对公式前缀作转义，避免表格软件执行注入内容。
+
+上线前在目标 Supabase 项目执行 `supabase/migrations/202611120001_admin_operations.sql`（依赖已有前四个迁移）。未执行时新栏目显示明确的初始化提示，原激活码功能不受影响。新表开启 RLS、撤销普通用户/匿名权限，统计 RPC 仅 service_role 可执行；浏览器必须通过服务端管理员 HttpOnly Cookie 鉴权，不直接访问高权限数据库接口。所有管理响应 `Cache-Control: no-store`，不向前端返回服务密钥。
+
+2026-11-12 已在 Compose 的 `main / Production` 数据库执行该迁移并核对原数据指纹、RLS、角色权限及四个统计分区；当前本地后台已能读取真实数据。验证记录位于 `supabase/verification/202611120001_admin_operations.json`。该脚本不是幂等脚本，不要在同一数据库重复执行。本次只迁移数据库，未发布应用；线上新版后台接口和 90 天摘要清理逻辑仍需随应用部署生效。
+
+- 概览支持近 7/30/90 天（北京时间自然日，含今天）。注册用户/有效页面为当前总量；新增页面含随后被软删除的页面。创作用户按当前页面的最近保存记录或窗口内 AI 任务去重，不等于访问 DAU，也不保证还原每一次历史编辑行为。
+- 线上 `generation_jobs` 原本约一小时后清理，不能用它推算月度使用量。迁移新增独立 `generation_metrics`，触发器仅记录状态、用户 ID、模型、输入类型、开始/结束时间与粗粒度失败分类。不会复制请求、提示词、附件、完整错误或生成结果。迁移仅补录仍存活的旧任务，不重建已经清理的历史；界面标注采集起点，未知模型/耗时明确留空。计时从 worker 领取任务至完成，成功率 = 成功 /（成功 + 失败），取消、排队及生成中不计入分母。
+- 原定时清理任务同时清理 90 天前摘要；删除账号会级联移除其摘要。本地同步 AI 不经过云端任务队列，因此不计入线上任务统计。本地后台读取的是本地环境配置的数据库，是否和线上共用取决于部署环境配置。
+- 服务状态是数据库连通检查与配置就绪信息，不代表上游模型实时可用，不触发付费模型调用。不展示未采集的 PV/UV、实时在线人数、费用，不提供删除用户、改写他人设计等高风险操作。
+- `pnpm test` 包含 PGlite 内存 PostgreSQL 迁移/权限/统计测试及管理员 API、CSV 安全测试，不连接线上数据库。浏览器隔离测试入口为 `scripts/fixtures/admin.html`，只能配合隔离测试服务和虚构数据使用，不是登录绕过入口，不被生产构建打包。
 - 用户登录后进入“我的页面”，可新建、打开、重命名、删除页面。编辑器保存同步标题、组件树、交互及生成报告。预览通过文档 ID 读取云端内容，仍受登录和账号权限约束。
 - 旧版 `meri-mobile-designer:document` 仅通过“导入本机旧文档”主动导入当前账号，不会自动显示其他账号的本机设计。
 
@@ -264,7 +292,7 @@ Vue 单文件导出内置同一运行时及所需依赖，自动注册懒加载�
 
 | 格式 | 内容及用途 |
 | --- | --- |
-| Vue 单文件组件（`.vue`） | 保留真实组件、嵌套布局、双向绑定、面板交互和容器扩展运行时，供使用兼容版本 `persagy-vant` 的 Vue 3 业务工程接入 |
+| Vue 单文件组件（`.vue`） | 保留真实组件、嵌套布局、双向绑定、面板交互和容器扩展运行时，供使用兼容版本 `meri-mobile` 的 Vue 3 业务工程接入 |
 | 设计 JSON（`.json`） | 保存页面标题、节点树、属性、交互、容器扩展与生成报告，用于设计数据归档或后续系统接入 |
 | 组件说明（`.md`） | 输出页面结构、组件复用清单、设计规范、容器扩展与 AI 构建说明 |
 
@@ -302,7 +330,7 @@ meos-mobile-designer/
 - 官网与产品按入口延迟加载，访问官网时无需加载完整设计器和组件库。导航、语言切换、手机菜单、场景预览弹窗与 FAQ 可实际操作；语言选择保存在本机，`?lang=en` 可直接访问英文版。中英文文案集中在 `src/marketing/content.ts`，官网样式与产品样式分离。
 - 账号、管理员和模型配置保存在 Netlify 环境变量中；Supabase 的 Site URL 和验证/找回密码回调已指向线上域名，同时保留本地开发回调。既有 `/?page=...` 页面链接、`/?recovery=1` 与邮件中的认证片段继续进入账号界面，避免官网拦截验证与密码找回。
 - Netlify 使用 `netlify.toml`、`netlify/functions/` 和 `server/*` 提供完整 API。AI 请求通过后台函数执行，Supabase RLS 只允许用户读取自己的任务结果；签名防止直接调用生成任务，数据库原子领取防止重复执行。任务全站最多同时运行两个，取消和超时会释放名额。线上单次生成 JSON 请求上限为 5 MiB，附件过大时会明确提示。
-- 当前由本机构建并使用 Netlify CLI 发布，未连接 Git 自动部署。`persagy-vant` 使用本机 `link:` 依赖，因此不能直接在 Netlify 云端安装构建。更新时先执行 `pnpm test && pnpm build:netlify`，再在登录 Minze 团队并关联本项目的 Netlify CLI 环境中执行 `pnpm --package=netlify-cli@27.14.0 dlx netlify deploy --prod --no-build --dir=dist --functions=netlify/functions`。构建会生成不含密钥的组件文档快照并随函数打包。
+- 当前由本机构建并使用 Netlify CLI 发布，未连接 Git 自动部署。`meri-mobile` 使用本机 `link:` 依赖，因此不能直接在 Netlify 云端安装构建。更新时先执行 `pnpm test && pnpm build:netlify`，再在登录 Minze 团队并关联本项目的 Netlify CLI 环境中执行 `pnpm --package=netlify-cli@27.14.0 dlx netlify deploy --prod --no-build --dir=dist --functions=netlify/functions`。构建会生成不含密钥的组件文档快照并随函数打包。
 - 新环境需要依次执行 `supabase/migrations/`，在 Netlify 配置 `.env.example` 中的服务端变量，并将 `DESIGNER_PUBLIC_URL` 设置为正式 HTTPS 地址。Functions Node 运行时通过环境变量 `AWS_LAMBDA_JS_RUNTIME=nodejs22.x` 配置。本地 `pnpm preview` 继续使用同步生成接口。
 - 模型接口验证 Supabase 用户和激活资料，包含同源检查、附件校验和生成并发限制。管理员接口使用服务端密码哈希、签名 HttpOnly Cookie 和登录限流。生产环境如使用代理，应在代理层配置可靠的客户端 IP 限流及业务用量上限。
 - 页面按账号保存至 Supabase，数据库 RLS 限制用户只能操作自己的页面。停止编辑 2 秒后自动保存，连续编辑最多等待 30 秒，也可点击“保存”或使用 ⌘/Ctrl+S 立即同步。修改会尝试即时备份到按账号、页面和窗口隔离的本机草稿，离线时保留草稿，联网后继续同步；浏览器存储不可用时明确提示。多窗口更新冲突会暂停同步并保留本机内容，可导出备份或另存云端副本。尚未提供版本历史与多人实时协作。
@@ -320,7 +348,7 @@ meos-mobile-designer/
 
 ZIP 内的 `START_HERE.md` 与 `PROMPT.txt` 可交给 Codex 或其他 IDE 的 AI；`manifest.json` 记录页面与节点 ID、准确依赖版本、资源状态和 SHA-256 指纹。`pages/page-XX/` 包含 Vue 参考代码、模块说明、需求待办、设计调整摘要和独立业务接入示例。`design.json` 保留所选画板结构。下载不表示工程已经接入，初始设计快照也不是源码同步基线。
 
-`reference/` 是与设计器使用同一份预览渲染器的独立 Vite 应用，不包含账号、环境配置、云端或 AI 客户端。进入后运行 `npm install && npm run dev` 可对照界面；组件库使用准确版本，不携带本机 `link:` 路径。参考手机壳、状态栏和导航工具不是生产页面。目标工程不是 Vue 3 + Persagy Vant 时仍需适配，不能保证跨框架逐像素一致。
+`reference/` 是与设计器使用同一份预览渲染器的独立 Vite 应用，不包含账号、环境配置、云端或 AI 客户端。进入后运行 `npm install && npm run dev` 可对照界面；组件库使用准确版本，不携带本机 `link:` 路径。参考手机壳、状态栏和导航工具不是生产页面。目标工程不是 Vue 3 + Meri Mobile 时仍需适配，不能保证跨框架逐像素一致。
 
 打包会尝试内置公开图片，不携带账号请求头或 Cookie；离线、跨域、资源过大等失败会保留原地址并列入检查清单。每个画板的效果图是 390×844 初始模拟器视口，不包含长页面全部内容；长页面、关联弹层与容器行为需在参考应用中检查。关闭「包含原始输入」会排除原描述、原图和文档附件，同时清除旧报告里的原始需求文本；设计界面本身展示的文字和数据仍会交付。ZIP 内采用英文编号路径，原始中文名称保留在元信息中。
 
@@ -330,7 +358,7 @@ ZIP 内的 `START_HERE.md` 与 `PROMPT.txt` 可交给 Codex 或其他 IDE 的 AI
 
 | 问题 | 排查方式 |
 | --- | --- |
-| 安装时找不到 `persagy-vant` | 检查 `package.json` 的 `link:` 路径，并确认组件库完整工作区已准备好 |
+| 安装时找不到 `meri-mobile` | 检查 `package.json` 的 `link:` 路径，并确认组件库完整工作区已准备好 |
 | 生成元数据时报 `ENOENT` | 检查 `componentRoot`、组件 README、`vant.config.mjs`、`lib/index.css`、`es/icon/gif.mjs` 和 Skill 文件 |
 | Vite 拒绝访问组件库文件 | 将本项目和组件库实际目录加入 `vite.config.ts` 的 `server.fs.allow` |
 | 模型提示尚未配置密钥 | 检查 `.env.local` 的 `DESIGNER_LLM_API_KEY`，修改后重启服务 |

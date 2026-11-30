@@ -10,16 +10,25 @@ export interface ComponentStyle {
   matches?: (props: Record<string, any>) => boolean;
   children?: StyleNode[];
   content?: string;
+  // Retained as a preset identity for saved designs, not an extra visual wrapper.
+  frame?: 'uploader-form';
 }
-export interface ComponentStyles { reset: Record<string, unknown>; items: ComponentStyle[]; nativeType?: string; docsPath?: string }
+export interface ComponentStyles { reset: Record<string, unknown>; items: ComponentStyle[]; nativeType?: string; docsPath?: string; defaultStyleId?: string }
 const preset = (id: string, name: string, props: Record<string, unknown>, seeds?: Record<string, unknown>, matches?: ComponentStyle['matches']): ComponentStyle => ({ id, name, props, seeds, matches });
 const present = (value: unknown) => value !== undefined && value !== null && value !== '' && (!Array.isArray(value) || value.length > 0);
 const visible = (props: Record<string, any>, show: string, content: string) => props[show] ?? present(props[content]);
 const label = { label: '描述信息' };
 const description = { ...label, description: '所在位置：B3 空调机房' };
 const notes = { multiLineNotes: ['已完成设备检查', '已记录现场情况', '等待后续处理'] };
+export const uploaderFormProps = { accept: 'image/*,video/*', multiple: true, sourcePicker: true, uploadFirst: true, maxCount: 9 };
 
 export const curatedComponentStyles: Record<string, ComponentStyles> = {
+  uploader: {
+    defaultStyleId: 'form',
+    // Infinity becomes null in JSON metadata, which would hide the upload entry.
+    reset: { maxCount: 9 },
+    items: [{ ...preset('form', '表单样式', uploaderFormProps, { label: '图片/视频' }), frame: 'uploader-form' }],
+  },
   cell: {
     reset: {
       label: undefined, description: undefined, threeLine: false, threeLineEllipsis: false,
@@ -115,4 +124,13 @@ for (const [type, config] of Object.entries(curatedComponentStyles)) {
 for (const type of ['tabs', 'tab']) {
   const config = componentStyles[type];
   if (config) config.items = [...config.items, ...[['card-gray', '灰底胶囊'], ['filter', '筛选标签栏']].map(([value, name]) => ({ ...config.items[0], id: `docs-type-${value}`, name, props: { ...config.items[0].props, type: value } }))];
+}
+// Curated presets can introduce props absent from the generated README reset.
+// Every visual prop must be restored before applying the next preset.
+for (const [type, config] of Object.entries(componentStyles)) {
+  const defaults = nativeMetadata[config.nativeType || type]?.defaults || {};
+  config.reset = {
+    ...Object.fromEntries(config.items.flatMap((style) => Object.keys(style.props)).map((key) => [key, defaults[key]])),
+    ...config.reset,
+  };
 }

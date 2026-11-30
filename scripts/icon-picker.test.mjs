@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import { classifyIconStyles } from './icon-metadata.mjs';
 
 const cacheDir = await mkdtemp(path.join(os.tmpdir(), 'designer-icons-'));
 const server = await createServer({ configFile: false, plugins: [vue()], cacheDir, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom' });
@@ -25,7 +26,7 @@ try {
 }
 
 test('选择列表仅使用真实加载的图标字体、SVG 和 GIF，完整且不重复', async () => {
-  const root = path.dirname(createRequire(import.meta.url).resolve('persagy-vant/package.json'));
+  const root = path.dirname(createRequire(import.meta.url).resolve('meri-mobile/package.json'));
   const css = await readFile(path.join(root, 'lib/index.css'), 'utf8');
   const expected = new Set([...css.matchAll(/\.van-icon-([\w-]+):{1,2}before\b/g)].map((match) => match[1]));
   const { iconGifs } = await import(pathToFileURL(path.join(root, 'es/icon/gif.mjs')).href);
@@ -42,6 +43,48 @@ test('支持英文、中文、组合关键词和空结果搜索，不要求用�
   assert(icons.searchIcons('删除').includes('delete-o'));
   assert.equal(icons.searchIcons('').length, icons.iconNames.length);
   assert.deepEqual(icons.searchIcons('no-such-icon-123456'), []);
+});
+
+test('线条和填充按组件库分类筛选，覆盖无后缀线条、新增实心图标，动画只保留在全部中', async () => {
+  const root = path.dirname(createRequire(import.meta.url).resolve('meri-mobile/package.json'));
+  const { default: config } = await import(pathToFileURL(path.join(root, 'es/icon/config.mjs')).href);
+  const { iconGifs } = await import(pathToFileURL(path.join(root, 'es/icon/gif.mjs')).href);
+  const generated = JSON.parse(await readFile('src/data/generatedIconStyles.json', 'utf8'));
+  assert.deepEqual(generated, classifyIconStyles(icons.iconNames, config, iconGifs), '组件库更新后须同步样式元数据');
+  assert.deepEqual(Object.keys(generated).sort(), [...icons.iconNames].sort(), '每个真实图标都有分类');
+  const outline = icons.searchIcons('', 'outline');
+  const filled = icons.searchIcons('', 'filled');
+  for (const name of [...config.basic, ...config.outline, ...config.svg, 'lock-o', 'nav-app-o', 'flash']) {
+    if (!icons.isBuiltinIcon(name)) continue;
+    assert(outline.includes(name), `${name} 属于线条`);
+    assert(!filled.includes(name), `${name} 不应混入填充`);
+  }
+  for (const name of [...config.filled, 'nav-app', 'nav-todo', 'mic', 'minus-fill', 'trangle-right', 'word-edit']) {
+    if (!icons.isBuiltinIcon(name)) continue;
+    assert(filled.includes(name), `${name} 属于填充`);
+    assert(!outline.includes(name), `${name} 不应混入线条`);
+  }
+  assert(outline.includes('search') && outline.includes('edit') && outline.includes('arrow'));
+  for (const name of Object.keys(iconGifs)) {
+    assert(icons.searchIcons('').includes(name));
+    assert(!outline.includes(name) && !filled.includes(name), 'GIF 不冒充线条或填充图标');
+  }
+  assert.equal(new Set([...outline, ...filled, ...Object.keys(iconGifs)]).size, icons.iconNames.length);
+});
+
+test('样式与中英文组合搜索共同生效，不改变原有排序，空结果不会回退到其他样式', () => {
+  assert.deepEqual(icons.searchIcons('星标', 'outline'), ['star-o']);
+  assert.deepEqual(icons.searchIcons('星标', 'filled'), ['star']);
+  assert.deepEqual(icons.searchIcons('箭头 左', 'outline'), ['arrow-left']);
+  assert.deepEqual(icons.searchIcons('箭头 左', 'filled'), []);
+  assert(icons.searchIcons('DELETE', 'filled').includes('delete'));
+  assert(!icons.searchIcons('DELETE', 'filled').includes('delete-o'));
+  for (const style of ['outline', 'filled']) {
+    const allowed = new Set(icons.searchIcons('', style));
+    assert.deepEqual(icons.searchIcons('nav', style), icons.searchIcons('nav').filter(name => allowed.has(name)));
+  }
+  assert.deepEqual(icons.searchIcons('no-such-icon-123456', 'filled'), []);
+  assert.deepEqual(icons.searchIcons('', 'all'), icons.iconNames);
 });
 
 test('覆盖组件内图标和独立图标组件，不误处理尺寸、前缀、位置、开关及数据数组', () => {

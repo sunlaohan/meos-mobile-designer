@@ -462,6 +462,24 @@
     "scope": "public"
   },
   {
+    "name": "--van-text-color-strong",
+    "value": "var(--van-black)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-text-color-muted",
+    "value": "var(--van-gray-7)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-text-color-disabled",
+    "value": "var(--van-gray-4)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
     "name": "--van-text-link-color",
     "value": "#576b95",
     "kind": "color",
@@ -488,6 +506,48 @@
   {
     "name": "--van-background-color-black",
     "value": "var(--van-black)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-background-color-secondary",
+    "value": "var(--van-gray-2)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-background-color-tertiary",
+    "value": "var(--van-gray-3)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-background-color-disabled",
+    "value": "var(--van-gray-4)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-primary-text-color",
+    "value": "var(--van-primary-color)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-primary-background-color",
+    "value": "var(--van-blue-100)",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-gradient-gray-light",
+    "value": "linear-gradient(90deg, var(--van-background-color-secondary), rgba(241, 244, 246, .2))",
+    "kind": "color",
+    "scope": "public"
+  },
+  {
+    "name": "--van-gradient-location",
+    "value": "linear-gradient(90deg, rgba(223, 232, 243, .7), rgba(223, 232, 243, 0))",
     "kind": "color",
     "scope": "public"
   },
@@ -727,7 +787,7 @@
   },
   {
     "name": "--van-notice-bar-background-color",
-    "value": "var(--van-blue-100)",
+    "value": "var(--van-primary-background-color)",
     "kind": "color",
     "scope": "notice-bar"
   },
@@ -781,7 +841,7 @@
   },
   {
     "name": "--van-image-loading-icon-color",
-    "value": "var(--van-gray-4)",
+    "value": "var(--van-text-color-disabled)",
     "kind": "color",
     "scope": "image"
   },
@@ -793,7 +853,7 @@
   },
   {
     "name": "--van-image-error-icon-color",
-    "value": "var(--van-gray-4)",
+    "value": "var(--van-text-color-disabled)",
     "kind": "color",
     "scope": "image"
   },
@@ -829,31 +889,31 @@
   },
   {
     "name": "--van-filter-tag-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "filter-tag"
   },
   {
     "name": "--van-filter-tag-background-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "filter-tag"
   },
   {
     "name": "--van-filter-tag-selected-color",
-    "value": "var(--van-primary-color)",
+    "value": "var(--van-primary-text-color)",
     "kind": "color",
     "scope": "filter-tag"
   },
   {
     "name": "--van-filter-tag-selected-background-color",
-    "value": "var(--van-blue-100)",
+    "value": "var(--van-primary-background-color)",
     "kind": "color",
     "scope": "filter-tag"
   },
   {
     "name": "--van-filter-tag-disabled-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "filter-tag"
   },
@@ -1003,7 +1063,7 @@
   },
   {
     "name": "--van-tag-primary-background-color",
-    "value": "var(--van-blue-100)",
+    "value": "var(--van-primary-background-color)",
     "kind": "color",
     "scope": "tag"
   },
@@ -1033,13 +1093,13 @@
   },
   {
     "name": "--van-tag-gray-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "tag"
   },
   {
     "name": "--van-tag-gray-background-color",
-    "value": "var(--van-gray-3)",
+    "value": "var(--van-background-color-tertiary)",
     "kind": "color",
     "scope": "tag"
   },
@@ -1081,7 +1141,7 @@
   },
   {
     "name": "--van-tag-default-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "tag"
   },
@@ -1117,31 +1177,31 @@
   },
   {
     "name": "--van-label-label-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "label"
   },
   {
     "name": "--van-label-value-color",
-    "value": "var(--van-black)",
+    "value": "var(--van-text-color-strong)",
     "kind": "color",
     "scope": "label"
   },
   {
     "name": "--van-label-bold-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "label"
   },
   {
     "name": "--van-label-link-color",
-    "value": "var(--van-primary-color)",
+    "value": "var(--van-primary-text-color)",
     "kind": "color",
     "scope": "label"
   },
   {
     "name": "--van-label-same-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "label"
   },
@@ -1189,7 +1249,7 @@
   },
   {
     "name": "--van-label-location-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "label"
   },
@@ -1243,7 +1303,7 @@
   },
   {
     "name": "--van-card-background-color",
-    "value": "var(--van-gray-1)",
+    "value": "var(--van-background-color)",
     "kind": "color",
     "scope": "card"
   },
@@ -1267,7 +1327,7 @@
   },
   {
     "name": "--van-card-desc-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "card"
   },
@@ -1279,7 +1339,7 @@
   },
   {
     "name": "--van-card-price-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "card"
   },
@@ -1351,7 +1411,7 @@
   },
   {
     "name": "--van-action-bar-icon-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "action-bar-icon"
   },
@@ -1375,7 +1435,7 @@
   },
   {
     "name": "--van-loading-spinner-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "loading"
   },
@@ -1411,7 +1471,7 @@
   },
   {
     "name": "--van-number-keyboard-background-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "number-keyboard"
   },
@@ -1429,7 +1489,7 @@
   },
   {
     "name": "--van-number-keyboard-key-active-color",
-    "value": "var(--van-gray-3)",
+    "value": "var(--van-background-color-tertiary)",
     "kind": "color",
     "scope": "number-keyboard"
   },
@@ -1447,7 +1507,7 @@
   },
   {
     "name": "--van-number-keyboard-title-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "number-keyboard"
   },
@@ -1717,7 +1777,7 @@
   },
   {
     "name": "--van-button-default-color",
-    "value": "var(--van-grey-900)",
+    "value": "var(--van-text-color-strong)",
     "kind": "color",
     "scope": "button"
   },
@@ -1729,7 +1789,7 @@
   },
   {
     "name": "--van-button-default-border-color",
-    "value": "var(--van-grey-300)",
+    "value": "var(--van-border-color)",
     "kind": "color",
     "scope": "button"
   },
@@ -1861,13 +1921,13 @@
   },
   {
     "name": "--van-title-bar-title-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "title-bar"
   },
   {
     "name": "--van-title-bar-description-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "title-bar"
   },
@@ -1891,7 +1951,7 @@
   },
   {
     "name": "--van-title-bar-action-divider-color",
-    "value": "var(--van-gray-4)",
+    "value": "var(--van-text-color-disabled)",
     "kind": "color",
     "scope": "title-bar"
   },
@@ -2053,7 +2113,7 @@
   },
   {
     "name": "--van-popup-close-icon-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "popup"
   },
@@ -2125,7 +2185,7 @@
   },
   {
     "name": "--van-share-sheet-option-name-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "share-sheet"
   },
@@ -2617,7 +2677,7 @@
   },
   {
     "name": "--van-nav-bar-icon-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "nav-bar"
   },
@@ -2773,7 +2833,7 @@
   },
   {
     "name": "--van-action-sheet-cancel-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "action-sheet"
   },
@@ -2797,7 +2857,7 @@
   },
   {
     "name": "--van-content-panel-background",
-    "value": "var(--van-gray-1)",
+    "value": "var(--van-background-color)",
     "kind": "color",
     "scope": "content-panel"
   },
@@ -2881,7 +2941,7 @@
   },
   {
     "name": "--van-checkbox-disabled-icon-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "checkbox"
   },
@@ -3049,7 +3109,7 @@
   },
   {
     "name": "--van-bottom-action-bar-more-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "bottom-action-bar"
   },
@@ -3157,7 +3217,7 @@
   },
   {
     "name": "--van-radio-disabled-icon-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "radio"
   },
@@ -3295,7 +3355,7 @@
   },
   {
     "name": "--van-cell-right-icon-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "cell"
   },
@@ -3349,7 +3409,7 @@
   },
   {
     "name": "--van-rate-icon-void-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "rate"
   },
@@ -3361,7 +3421,7 @@
   },
   {
     "name": "--van-rate-icon-disabled-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "rate"
   },
@@ -3385,7 +3445,7 @@
   },
   {
     "name": "--van-quantity-input-selected-background",
-    "value": "var(--van-gray-1)",
+    "value": "var(--van-background-color)",
     "kind": "color",
     "scope": "quantity-input"
   },
@@ -3547,7 +3607,7 @@
   },
   {
     "name": "--van-field-label-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "field"
   },
@@ -3601,13 +3661,13 @@
   },
   {
     "name": "--van-field-clear-icon-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "field"
   },
   {
     "name": "--van-field-right-icon-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "field"
   },
@@ -3631,7 +3691,7 @@
   },
   {
     "name": "--van-field-word-limit-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "field"
   },
@@ -3733,7 +3793,7 @@
   },
   {
     "name": "--van-dialog-has-title-message-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "dialog"
   },
@@ -3811,7 +3871,7 @@
   },
   {
     "name": "--van-search-content-background-color",
-    "value": "var(--van-gray-1)",
+    "value": "var(--van-background-color)",
     "kind": "color",
     "scope": "search"
   },
@@ -3841,7 +3901,7 @@
   },
   {
     "name": "--van-search-left-icon-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "search"
   },
@@ -3967,13 +4027,13 @@
   },
   {
     "name": "--van-work-order-card-title-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "work-order-card"
   },
   {
     "name": "--van-work-order-card-info-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "work-order-card"
   },
@@ -3997,7 +4057,7 @@
   },
   {
     "name": "--van-info-card-title-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "info-card"
   },
@@ -4117,7 +4177,7 @@
   },
   {
     "name": "--van-collapse-toggle-expanded-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "collapse-toggle"
   },
@@ -4147,13 +4207,13 @@
   },
   {
     "name": "--van-work-order-filter-background-color",
-    "value": "var(--van-white)",
+    "value": "var(--van-background-color-light)",
     "kind": "color",
     "scope": "work-order-filter"
   },
   {
     "name": "--van-work-order-filter-card-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "work-order-filter"
   },
@@ -4243,7 +4303,7 @@
   },
   {
     "name": "--van-uploader-icon-color",
-    "value": "var(--van-gray-4)",
+    "value": "var(--van-text-color-disabled)",
     "kind": "color",
     "scope": "uploader"
   },
@@ -4261,7 +4321,7 @@
   },
   {
     "name": "--van-uploader-upload-background-color",
-    "value": "var(--van-gray-1)",
+    "value": "var(--van-background-color)",
     "kind": "color",
     "scope": "uploader"
   },
@@ -4303,7 +4363,7 @@
   },
   {
     "name": "--van-uploader-file-icon-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "uploader"
   },
@@ -4327,7 +4387,7 @@
   },
   {
     "name": "--van-uploader-file-name-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "uploader"
   },
@@ -4399,13 +4459,19 @@
   },
   {
     "name": "--van-uploader-label-margin-bottom",
-    "value": "var(--van-padding-sm)",
+    "value": "var(--van-padding-xs)",
     "kind": "spacing",
     "scope": "uploader"
   },
   {
+    "name": "--van-uploader-divider-color",
+    "value": "var(--van-border-color)",
+    "kind": "color",
+    "scope": "uploader"
+  },
+  {
     "name": "--van-tab-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "tab"
   },
@@ -4435,7 +4501,7 @@
   },
   {
     "name": "--van-tabs-default-color",
-    "value": "var(--van-primary-color)",
+    "value": "var(--van-primary-text-color)",
     "kind": "color",
     "scope": "tabs"
   },
@@ -4477,13 +4543,13 @@
   },
   {
     "name": "--van-tabs-bottom-bar-color",
-    "value": "var(--van-primary-color)",
+    "value": "var(--van-primary-text-color)",
     "kind": "color",
     "scope": "tabs"
   },
   {
     "name": "--van-tabs-card-active-background-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "tabs"
   },
@@ -4495,25 +4561,25 @@
   },
   {
     "name": "--van-tabs-card-gray-background-color",
-    "value": "var(--van-gray-1)",
+    "value": "var(--van-background-color)",
     "kind": "color",
     "scope": "tabs"
   },
   {
     "name": "--van-tabs-card-gray-active-background-color",
-    "value": "var(--van-white)",
+    "value": "var(--van-background-color-light)",
     "kind": "color",
     "scope": "tabs"
   },
   {
     "name": "--van-tabs-filter-background-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "tabs"
   },
   {
     "name": "--van-tabs-filter-active-background-color",
-    "value": "var(--van-blue-100)",
+    "value": "var(--van-primary-background-color)",
     "kind": "color",
     "scope": "tabs"
   },
@@ -4567,7 +4633,7 @@
   },
   {
     "name": "--van-cascader-close-icon-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "cascader"
   },
@@ -4675,7 +4741,7 @@
   },
   {
     "name": "--van-cell-group-gray-card-cell-background",
-    "value": "var(--van-white)",
+    "value": "var(--van-background-color-light)",
     "kind": "color",
     "scope": "cell-group"
   },
@@ -4711,7 +4777,7 @@
   },
   {
     "name": "--van-empty-description-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "empty"
   },
@@ -4933,7 +4999,7 @@
   },
   {
     "name": "--van-sidebar-background-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "sidebar"
   },
@@ -4993,7 +5059,7 @@
   },
   {
     "name": "--van-grid-item-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "grid-item"
   },
@@ -5083,7 +5149,7 @@
   },
   {
     "name": "--van-stepper-button-disabled-icon-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "stepper"
   },
@@ -5179,7 +5245,7 @@
   },
   {
     "name": "--van-material-display-bar-title-color",
-    "value": "var(--van-gray-8)",
+    "value": "var(--van-text-color)",
     "kind": "color",
     "scope": "material-display-bar"
   },
@@ -5251,7 +5317,7 @@
   },
   {
     "name": "--van-pagination-item-disabled-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "pagination"
   },
@@ -5269,7 +5335,7 @@
   },
   {
     "name": "--van-pagination-desc-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "pagination"
   },
@@ -5377,13 +5443,13 @@
   },
   {
     "name": "--van-progress-inactive-color",
-    "value": "var(--van-gray-5)",
+    "value": "var(--van-text-color-3)",
     "kind": "color",
     "scope": "progress"
   },
   {
     "name": "--van-progress-background-color",
-    "value": "var(--van-gray-2)",
+    "value": "var(--van-background-color-secondary)",
     "kind": "color",
     "scope": "progress"
   },
@@ -5473,7 +5539,7 @@
   },
   {
     "name": "--van-slider-inactive-background-color",
-    "value": "var(--van-gray-3)",
+    "value": "var(--van-background-color-tertiary)",
     "kind": "color",
     "scope": "slider"
   },
@@ -5569,7 +5635,7 @@
   },
   {
     "name": "--van-step-circle-color",
-    "value": "var(--van-gray-6)",
+    "value": "var(--van-text-color-2)",
     "kind": "color",
     "scope": "step"
   },
@@ -5599,7 +5665,7 @@
   },
   {
     "name": "--van-tabbar-item-text-color",
-    "value": "var(--van-gray-7)",
+    "value": "var(--van-text-color-muted)",
     "kind": "color",
     "scope": "tabbar-item"
   },

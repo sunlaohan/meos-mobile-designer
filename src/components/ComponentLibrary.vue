@@ -5,7 +5,7 @@ import { useI18n, componentName } from '../utils/i18n';
 const { t, language } = useI18n();
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { BookOpen, ChevronDown, ChevronRight, ExternalLink, FileText, ImagePlus, Layers3, Search, Send, Sparkles, WandSparkles, X } from 'lucide-vue-next';
-import { ImagePreview } from 'persagy-vant';
+import { ImagePreview } from 'meri-mobile';
 import AiModelSelector from './AiModelSelector.vue';
 import ComponentRenderer from './ComponentRenderer.vue';
 import ComponentDragOverlay from './ComponentDragOverlay.vue';
@@ -24,8 +24,12 @@ import { createGenerationComposer } from '../utils/generationComposer';
 const props = withDefaults(
   defineProps<{
     nodes: CanvasNode[];
+    pageTitle?: string;
     selectedIds?: string[];
     generating?: boolean;
+    generationError?: string;
+    generationNotice?: string;
+    modelOverride?: { id: string };
     buildReport?: PageBuildReport;
   }>(),
   { selectedIds: () => [], generating: false },
@@ -33,7 +37,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (event: 'add', type: ComponentType, index?: number, parentId?: string | null): void;
-  (event: 'select', id: string, additive?: boolean): void;
+  (event: 'select', id: string | null, additive?: boolean): void;
   (event: 'select-layers', ids: string[]): void;
   (event: 'reorder', id: string, index: number, parentId?: string | null): void;
   (event: 'generate', request: PageBuildRequest): void;
@@ -65,7 +69,7 @@ const previewImages = ref<string[]>([]);
 const previewStart = ref(0);
 const imageCompatibilityError = computed(() => (inputMode.value === 'image' || attachments.value.some((item) => item.kind === 'image')) && modelReady.value && !supportsImages.value ? '当前模型暂未接入图片附件，请选择 Gemini、Qwen、GPT、Claude 或 Kimi，或移除图片。' : '');
 watch(imageCompatibilityError, message => { if (message) notify(message, 'error'); });
-watch(() => props.buildReport?.warnings, warnings => { for (const message of warnings || []) notify(message, 'warning'); }, { immediate: true });
+const buildNotes = computed(() => [...new Set(props.buildReport?.warnings || [])]);
 const canSubmit = computed(() => hasInput.value && modelReady.value && !props.generating && !readingAttachments.value && !imageCompatibilityError.value);
 const submitLabel = computed(() => inputMode.value === 'requirements' ? '生成页面' : '一键美化页面');
 const openCategories = ref(new Set(categories));
@@ -207,7 +211,7 @@ function previewAttachment(attachment: BuildAttachment) {
           <button id="ai-image-tab" type="button" role="tab" data-mode="image" :aria-selected="inputMode === 'image'" :tabindex="inputMode === 'image' ? 0 : -1" aria-controls="ai-input-panel" :disabled="generating || readingAttachments" @click="inputMode = 'image'"><ImagePlus :size="14" />{{ t('图片美化') }}</button>
         </div>
         <div id="ai-input-panel" role="tabpanel" :aria-labelledby="inputMode === 'requirements' ? 'ai-requirements-tab' : 'ai-image-tab'">
-        <AiModelSelector :disabled="generating" @update:model="selectedModel = $event" @update:ready="modelReady = $event" @change="supportsImages = !!$event.supportsImages" />
+        <AiModelSelector :disabled="generating" :model-override="modelOverride" @update:model="selectedModel = $event" @update:ready="modelReady = $event" @change="supportsImages = !!$event.supportsImages" />
         <button v-if="inputMode === 'image' && !attachments.length" type="button" class="image-upload-zone" :aria-label="t('上传页面截图')" :disabled="generating || readingAttachments" @click="imageInput?.click()">
           <span class="image-upload-icon"><ImagePlus :size="22" /></span>
           <strong>{{ readingAttachments ? t('读取中…') : t('上传页面截图') }}</strong>
@@ -245,6 +249,8 @@ function previewAttachment(attachment: BuildAttachment) {
           </div>
         </div>
         <p v-if="imageCompatibilityError" class="composer-input-error" role="alert">{{ t(imageCompatibilityError) }}</p>
+        <p v-if="generationError && !generating" class="composer-input-error generation-error" role="alert">{{ t(generationError) }}</p>
+        <p v-if="generationNotice && !generationError && !generating" class="generation-notice" role="status">{{ t(generationNotice) }}</p>
         </div>
         <div class="composer-footer">
           <span v-if="generating" role="status">{{ t('正在构建页面…') }}</span>
@@ -262,6 +268,10 @@ function previewAttachment(attachment: BuildAttachment) {
       <details v-if="buildReport" class="skill-build-report">
         <summary>{{ t("构建说明 ·") }} {{ buildReport.recipeTitle }}</summary>
         <p v-if="buildReport.generation">{{ t("模型：") }}{{ buildReport.generation.actualModel }}<template v-if="buildReport.generation.actualModel !== buildReport.generation.requestedModel">{{ t("（请求") }} {{ buildReport.generation.requestedModel }}）</template></p>
+        <section v-if="buildNotes.length" class="skill-build-notes" :aria-label="t('使用说明与待接入事项')">
+          <h3>{{ t('使用说明与待接入事项') }}</h3>
+          <ul><li v-for="note in buildNotes" :key="note">{{ t(note) }}</li></ul>
+        </section>
         <ul><li v-for="rule in buildReport.rules" :key="rule">{{ t(rule) }}</li></ul>
         <p>{{ t("组件结构覆盖率") }} {{ buildReport.coverage.percent }}%（{{ buildReport.coverage.covered }}/{{ buildReport.coverage.total }}{{ t("）；不代表业务流程已验收。") }}</p>
         <ul><li v-for="(element, index) in buildReport.elements" :key="index">{{ element.element }} → <a :href="getComponentDocsUrl(getDefinition(element.component).docsPath)" target="_blank" rel="noreferrer">{{ componentName(getDefinition(element.component)) }}</a> · {{ element.variant }}</li></ul>
@@ -275,7 +285,7 @@ function previewAttachment(attachment: BuildAttachment) {
 
       <div class="component-scroll">
         <section v-for="category in categories" :key="category" v-show="itemsForCategory(category).length" class="category">
-          <button class="category-heading" @click="toggleCategory(category)">
+          <button class="category-heading" :aria-expanded="openCategories.has(category)" @click="toggleCategory(category)">
             <span>{{ t(category) }}</span>
             <span class="category-count">{{ itemsForCategory(category).length }}</span>
             <ChevronDown v-if="openCategories.has(category)" :size="14" />
@@ -288,9 +298,9 @@ function previewAttachment(attachment: BuildAttachment) {
                 class="component-card"
                 :draggable="false"
                 :data-component-type="item.path"
-                :title="t('拖拽或点击添加 {0}', [componentName(item)])"
+                :title="item.path === 'background' ? t('页面背景') : t('拖拽或点击添加 {0}', [componentName(item)])"
                 @dragstart.prevent
-                @pointerdown="componentPointer.start($event, { type: item.path })"
+                @pointerdown="item.path !== 'background' && componentPointer.start($event, { type: item.path })"
                 @click="addFromCard($event, item.path)"
               >
                 <span class="thumbnail">
@@ -319,6 +329,7 @@ function previewAttachment(attachment: BuildAttachment) {
 
     <div v-else class="layers-panel">
       <div class="layers-list" role="tree" :aria-label="t('页面图层')" aria-multiselectable="true">
+      <button v-if="pageTitle" type="button" role="treeitem" class="layer-row" :class="{ selected: !selectedIds.length }" :aria-selected="!selectedIds.length" @click="emit('select', null)"><Layers3 :size="18" /><span class="layer-copy"><strong>{{ pageTitle }}</strong><small>Page</small></span></button>
       <p class="layers-hint">{{ t("Shift + 单击首尾连续选择；⌘ / Ctrl + 单击逐个加选或取消。拖动图层可调整分组和层级。") }}</p>
       <p v-if="!nodes.length" class="layers-empty">{{ t("画布中还没有组件") }}</p>
       <LayerTree

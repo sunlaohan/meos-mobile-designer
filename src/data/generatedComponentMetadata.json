@@ -4019,13 +4019,13 @@
       },
       {
         "name": "border",
-        "description": "是否显示内边框",
+        "description": "是否显示底部分割线，所有样式通用，优先于 error-border",
         "type": "boolean",
         "default": "`true`"
       },
       {
         "name": "error-border",
-        "description": "是否显示错误提示内边框",
+        "description": "是否使用错误提示色的底部分割线，仅在分割线显示时生效",
         "type": "boolean",
         "default": "`false`"
       },
@@ -10487,6 +10487,12 @@
         "default": "-"
       },
       {
+        "name": "border",
+        "description": "是否显示表单底部分割线，设置 label 或 required 时生效",
+        "type": "boolean",
+        "default": "`true`"
+      },
+      {
         "name": "preview-size",
         "description": "预览图和上传区域的尺寸，默认单位为 px",
         "type": "number | string | Array",
@@ -10632,6 +10638,7 @@
       "multiple",
       "sourcePicker",
       "label",
+      "border",
       "required",
       "disabled",
       "readonly",
@@ -10657,6 +10664,7 @@
     "booleanProps": [
       "multiple",
       "sourcePicker",
+      "border",
       "required",
       "disabled",
       "readonly",
@@ -10672,6 +10680,7 @@
       "accept": "image/*",
       "multiple": false,
       "sourcePicker": false,
+      "border": true,
       "required": false,
       "disabled": false,
       "readonly": false,

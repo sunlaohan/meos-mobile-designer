@@ -250,7 +250,7 @@ test('全量关联控件的导出使用真实 Vue 组件，保留关闭事件及
   for (const { type } of associationControls) assert(code.includes(`v-model:show="state['${type}:show']"`), type);
   assert(code.includes('Dialog as DialogApi'));
   assert(code.includes('const Dialog = DialogApi.Component'));
-  assert(code.includes("import Toast from 'persagy-vant/lib/toast/Toast'"));
+  assert(code.includes("import Toast from 'meri-mobile/lib/toast/Toast'"));
   assert(code.includes('@blur="state[\'number-keyboard:show\'] = false"'));
   assert(code.includes("openAssociatedControl('popover', 'trigger')"));
   assert(code.includes('data-association-source="trigger"'));

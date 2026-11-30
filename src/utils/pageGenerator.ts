@@ -2,7 +2,7 @@ import { createNode, getDefinition, makeId } from '../data/componentCatalog';
 import { requireSkillRecipe, skillRulebook } from '../data/skillRules';
 import { flattenNodes, isContainer } from './nodeTree';
 import type { CanvasNode, GeneratedPage, PageBuildState, PageBuildReport, SkillRecipeId } from '../types';
-import fieldReadme from 'persagy-vant/src/field/README.zh-CN.md?raw';
+import fieldReadme from 'meri-mobile/src/field/README.zh-CN.md?raw';
 
 export { skillRecipes, skillRulebook } from '../data/skillRules';
 

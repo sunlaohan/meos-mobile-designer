@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Check, ChevronDown, ExternalLink } from 'lucide-vue-next';
 import ComponentRenderer from './ComponentRenderer.vue';
+import TextButton from './TextButton.vue';
 import { componentStylePreview, selectedComponentStyle, stylesFor } from '../utils/componentStyles';
 import { getDefinition } from '../data/componentCatalog';
 import { getComponentDocsUrl } from '../utils/componentDocs';
@@ -29,8 +30,16 @@ function select(id: string) {
 </script>
 
 <template>
-  <section v-if="styles.length" class="property-group component-style-picker" :aria-label="t('组件样式')">
-    <div class="component-style-heading"><h3>{{ t('组件样式') }}</h3><a :href="getComponentDocsUrl(getDefinition(node.type).docsPath)" target="_blank" rel="noreferrer">{{ t('查看示例') }}<ExternalLink :size="11" /></a></div>
+  <section v-if="styles.length || $slots['heading-actions']" class="property-group component-style-picker" :aria-label="t('组件样式')">
+    <div class="component-style-heading">
+      <h3>{{ t('组件样式') }}</h3>
+      <div class="component-style-actions">
+        <TextButton tone="muted" :href="getComponentDocsUrl(getDefinition(node.type).docsPath)" target="_blank" rel="noreferrer"><ExternalLink :size="14" />{{ t('查看示例') }}</TextButton>
+        <span v-if="$slots['heading-actions']" class="component-style-divider" aria-hidden="true" />
+        <slot name="heading-actions" />
+      </div>
+    </div>
+    <template v-if="styles.length">
     <PanelSearch v-model="query" label="搜索组件样式" placeholder="搜索样式名称或英文属性" />
     <p v-if="searching" class="panel-search-feedback" role="status">{{ matches.length ? t('找到 {0} 个样式', [matches.length]) : t('未找到匹配的样式') }}</p>
     <div class="component-style-grid">
@@ -41,5 +50,6 @@ function select(id: string) {
     </div>
     <button v-if="!searching && styles.length > 6" class="component-style-expand" type="button" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? t('收起样式') : t('全部样式（{0}）', [styles.length]) }}<ChevronDown :size="13" :class="{ expanded }" /></button>
     <p class="component-style-help">{{ t('切换会同步调整样式相关属性，可撤销。') }}</p>
+    </template>
   </section>
 </template>

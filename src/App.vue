@@ -19,7 +19,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-vue-next';
-import { Dialog } from 'persagy-vant';
+import { Dialog } from 'meri-mobile';
 import ComponentLibrary from './components/ComponentLibrary.vue';
 import GenerationLoading from './components/GenerationLoading.vue';
 import PhoneCanvas from './components/PhoneCanvas.vue';
@@ -30,7 +30,7 @@ import { artboardDocument, copyArtboard, designArtboards } from './utils/artboar
 import { createDesignAutosave, type AutosaveState } from './utils/designAutosave';
 import type { DesignDraft } from './utils/designDrafts';
 import { createNode, getDefinition, makeId } from './data/componentCatalog';
-import type { CanvasArtboard, CanvasNode, ComponentType, ContainerExtensions, PageBuildReport, PageBuildRequest, SavedDesign } from './types';
+import type { CanvasArtboard, CanvasNode, ComponentLayout, ComponentType, ContainerExtensions, PageBackground, PageSystemBars, PageBuildReport, PageBuildRequest, SavedDesign } from './types';
 import { extensionTreeError, updateContainerExtensions } from './utils/containerExtensions';
 import { downloadText, toJson, toMarkdown, toVueSfc } from './utils/exportDesign';
 import { sourceFromRequest } from './utils/deliverySource';
@@ -40,6 +40,8 @@ import { bindPanel, removeAssociatedPanel } from './utils/panelInteractions';
 import { isCanvasPanel } from './utils/canvasPresentation';
 import { associatedPanelEdit, selectionInPanelEdit, validPanelEdit, type AssociatedPanelEdit } from './utils/associatedPanelEditing';
 import { applyComponentStyle, patchChangesComponentStyle } from './utils/componentStyles';
+import { patchComponentLayout } from './utils/componentLayout';
+import { canResetNodeAppearance, resetNodeAppearance } from './utils/resetAppearance';
 import {
   canGroupNodes, canHaveChildren, cloneNodes, containsNode, duplicateNodes, findNode, flattenNodes,
   groupNodes, isContainer, moveNode, removeNodes, selectionRoots, ungroupNode,
@@ -66,6 +68,8 @@ const saving = computed(() => !!autosaveState.value?.saving || copying.value);
 const saveState = computed(() => autosaveState.value?.status || 'saved');
 const generating = ref(false);
 const generationError = ref('');
+const generationNotice = ref('');
+const generationModelOverride = ref<{ id: string }>();
 let generationController: AbortController | undefined;
 const exportOpen = ref(false);
 const DeliveryDialog = defineAsyncComponent(() => import('./components/DeliveryDialog.vue'));
@@ -152,7 +156,7 @@ function restoreDraft(id: string) {
 function downloadDraft(draft?: DesignDraft) {
   const document = draft?.document || currentDocument();
   const title = document.title.replace(/[\\/:*?"<>|]/g, '-') || 'design';
-  downloadText(`${title}-draft.json`, toJson(document.title, document.nodes, document.report, document.artboards, document.activeArtboardId), 'application/json;charset=utf-8');
+  downloadText(`${title}-draft.json`, toJson(document.title, document.nodes, document.report, document.artboards, document.activeArtboardId, document.background, document.systemBars), 'application/json;charset=utf-8');
 }
 async function saveConflictCopy() {
   if (saving.value || generating.value || !navigator.onLine) return;
@@ -283,6 +287,7 @@ function deleteArtboard() {
 }
 
 function addNode(type: ComponentType, index = nodes.value.length, parentId: string | null = null) {
+  if (type === 'background') { selectNode(null); return; }
   const node = createNode(type);
   const next = cloneNodes(nodes.value);
   const parent = parentId ? findNode(next, parentId)?.node : null;
@@ -305,6 +310,35 @@ function patchNode(id: string, patch: Record<string, unknown>) {
 
 function patchSelected(patch: Record<string, unknown>) {
   if (selectedNode.value) patchNode(selectedNode.value.id, patch);
+}
+
+function patchSelectedLayout(patch: ComponentLayout) {
+  if (!selectedNode.value) return;
+  const next = cloneNodes(nodes.value);
+  const location = findNode(next, selectedNode.value.id);
+  if (!location) return;
+  location.siblings.splice(location.index, 1, patchComponentLayout(location.node, patch));
+  commit(next, [location.node.id]);
+}
+
+function patchPageBackground(background: PageBackground) {
+  const boards = artboards.value.map(board => board.id === activeArtboardId.value ? { ...board, background } : board);
+  commitDocument(artboardDocument(fileTitle.value, boards, activeArtboardId.value));
+}
+
+function patchPageSystemBars(systemBars: PageSystemBars) {
+  const boards = artboards.value.map(board => board.id === activeArtboardId.value ? { ...board, systemBars } : board);
+  commitDocument(artboardDocument(fileTitle.value, boards, activeArtboardId.value));
+}
+
+function resetSelectedAppearance() {
+  if (!selectedNode.value || !canResetNodeAppearance(selectedNode.value)) return;
+  const next = cloneNodes(nodes.value);
+  const location = findNode(next, selectedNode.value.id);
+  if (!location) return;
+  location.siblings.splice(location.index, 1, resetNodeAppearance(location.node));
+  commit(next, [location.node.id]);
+  showToast('已恢复默认样式，可通过撤销恢复');
 }
 
 function selectComponentStyle(id: string) {
@@ -462,11 +496,17 @@ async function generate(request: PageBuildRequest) {
   if (generating.value) return;
   generating.value = true;
   generationError.value = '';
+  generationNotice.value = '';
   const controller = new AbortController();
   generationController = controller;
   const startingCanvas = JSON.stringify({ title: fileTitle.value, artboards: artboards.value, activeArtboardId: activeArtboardId.value });
   try {
-    const generated = await generatePageWithAi(request, controller.signal);
+    const generated = await generatePageWithAi(request, controller.signal, fallback => {
+      generationModelOverride.value = { id: fallback.targetModel };
+      const reason = fallback.reason.split(/。|\n/)[0].replace('，请重试或切换模型', '').slice(0, 160);
+      generationNotice.value = t('原模型 {0} 生成失败：{1} 已自动切换至 DeepSeek 直连，正在重新生成。', [fallback.sourceModel, reason]);
+      notify(generationNotice.value, 'warning');
+    });
     if (controller.signal.aborted) return;
     if (JSON.stringify({ title: fileTitle.value, artboards: artboards.value, activeArtboardId: activeArtboardId.value }) !== startingCanvas) throw new Error('生成期间画板已修改，本次结果未覆盖画板。请重新生成。');
     const generatedBoards = generated.artboards?.length ? designArtboards(generated) : [{ id: makeId(), title: generated.title, nodes: generated.nodes, report: generated.report }];
@@ -474,15 +514,20 @@ async function generate(request: PageBuildRequest) {
     const index = artboards.value.findIndex(board => board.id === activeArtboardId.value);
     const boards = [...artboards.value];
     generatedBoards[0].id = activeArtboardId.value;
+    // Regeneration replaces content, not the user's simulator preferences.
+    if (activeArtboard.value.systemBars) generatedBoards[0].systemBars = { ...activeArtboard.value.systemBars };
     // Keep the actual user input, not only the AI's attachment-name summary.
     // Each generated page gets its own baseline; none is a source-code baseline.
     for (const board of generatedBoards) board.source = sourceFromRequest(request, board.nodes);
     boards.splice(index, 1, ...generatedBoards);
     commitDocument(artboardDocument(artboards.value.length === 1 ? generated.title : fileTitle.value, boards, generatedBoards[0].id), generated.nodes[0] ? [generated.nodes[0].id] : []);
     if (generated.summary) notify(generated.summary, 'info');
-    showToast(`已生成「${generated.title}」`);
+    if (generated.report?.generation?.fallback) {
+      generationNotice.value = t('原模型生成失败后，已通过 DeepSeek 直连重新生成成功。');
+      showToast(generationNotice.value, 'success');
+    } else showToast(`已生成「${generated.title}」`);
   } catch (error) {
-    if (controller.signal.aborted) showToast('已取消生成');
+    if (controller.signal.aborted) { generationNotice.value = ''; showToast('已取消生成'); }
     else { generationError.value = error instanceof Error ? error.message : '页面构建失败，请检查需求与配方。'; showToast(generationError.value, 'error'); }
   } finally { generating.value = false; generationController = undefined; }
 }
@@ -580,7 +625,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="preview-canvas">
       <ArtboardSwitcher v-if="artboards.length > 1" :artboards="artboards" :active-id="activeArtboardId" preview @switch="switchArtboard" />
-      <PhoneCanvas :key="activeArtboardId" :nodes="nodes" preview :zoom="100" @patch="patchNode" @action="showToast" />
+      <PhoneCanvas :key="activeArtboardId" :nodes="nodes" :background="activeArtboard.background" :system-bars="activeArtboard.systemBars" preview :zoom="100" @patch="patchNode" @action="showToast" />
     </div>
   </main>
 
@@ -625,7 +670,11 @@ onBeforeUnmount(() => {
       <ComponentLibrary
         :nodes="nodes"
         :selected-ids="selectedIds"
+        :page-title="activeArtboard.title"
         :generating="generating"
+        :generation-error="generationError"
+        :generation-notice="generationNotice"
+        :model-override="generationModelOverride"
         :build-report="buildReport"
         @add="addNode"
         @select="selectNode"
@@ -642,13 +691,15 @@ onBeforeUnmount(() => {
           <span v-for="number in [-200, -100, 0, 100, 200, 300, 400, 500]" :key="number">{{ number }}</span>
         </div>
         <div v-show="!generating" class="canvas-name">
-          <ArtboardSwitcher :artboards="artboards" :active-id="activeArtboardId" :disabled="generating" @switch="switchArtboard" @add="addArtboard()" @copy="addArtboard(true)" @rename="renameArtboard" @remove="deleteArtboardId = activeArtboardId; deleteArtboardOpen = true" />
+          <ArtboardSwitcher :artboards="artboards" :active-id="activeArtboardId" :disabled="generating" @settings="selectNode(null)" @switch="switchArtboard" @add="addArtboard()" @copy="addArtboard(true)" @rename="renameArtboard" @remove="deleteArtboardId = activeArtboardId; deleteArtboardOpen = true" />
         </div>
         <div v-show="!generating" class="canvas-scroll" @click.self="selectNode(null)">
           <PhoneCanvas
             :key="activeArtboardId"
             ref="editorCanvas"
             :nodes="nodes"
+            :background="activeArtboard.background"
+            :system-bars="activeArtboard.systemBars"
             :selected-ids="selectedIds"
             :zoom="zoom"
             :editing-panel-id="editingPanel?.id"
@@ -674,6 +725,7 @@ onBeforeUnmount(() => {
       <div class="right-rail">
         <PropertyPanel
           :node="selectedNode"
+          :page="activeArtboard"
           :nodes="nodes"
           :selection="selectedNodes"
           :can-group="canGroup"
@@ -683,7 +735,11 @@ onBeforeUnmount(() => {
           @group="createGroup"
           @ungroup="ungroup"
           @patch="patchSelected"
+          @layout="patchSelectedLayout"
+          @page-background="patchPageBackground"
+          @page-system-bars="patchPageSystemBars"
           @style="selectComponentStyle"
+          @reset-appearance="resetSelectedAppearance"
           @extensions="patchExtensions"
           @content="updateContent"
           @duplicate="duplicateSelected"

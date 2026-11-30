@@ -1,7 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { loadEnv } from 'vite';
-import { AiError, createAiService } from './ai-core.mjs';
+import { AiError } from './ai-core.mjs';
+import { createDesignerAiService } from './ai-providers.mjs';
+import { createAiDocumentation } from './component-library.mjs';
 import { ATTACHMENT_LIMITS } from '../shared/attachments.mjs';
 
 export function designerAiPlugin(mode) {
@@ -12,28 +14,13 @@ export function designerAiPlugin(mode) {
   async function getService() {
     if (service) return service;
     const catalog = JSON.parse(await fs.readFile(path.join(root, 'server/component-catalog.json'), 'utf8'));
-    const library = await fs.realpath(path.join(root, 'node_modules/persagy-vant'));
-    const skillRoot = path.join(library, 'skills/use-persagy-vant');
-    const read = async (filename) => fs.readFile(filename, 'utf8');
-    service = createAiService({
-      baseUrl: environment.DESIGNER_LLM_BASE_URL || 'https://sandbox.meos.center/bill-token-server/v1',
-      apiKey: environment.DESIGNER_LLM_API_KEY || '',
-      preferredModel: environment.DESIGNER_LLM_DEFAULT_MODEL || 'gemini-3.8-flash', catalog,
-      loadSkill: async () => {
-        const files = [...catalog.skill.sourceFiles, 'references/public-style-system.md', 'references/element-component-matching.md', 'references/business-component-catalog.md', 'references/component-catalog.md'];
-        return (await Promise.all(files.map(async (file) => `FILE ${file}\n${await read(path.join(skillRoot, file))}`))).join('\n\n');
-      },
-      loadComponentDocs: async (types) => (await Promise.all(types.map(async (type) => {
-        const component = catalog.components.find((item) => item.type === type);
-        const folder = path.join(library, 'src', component.docsPath);
-        const readme = await read(path.join(folder, 'README.zh-CN.md'));
-        const extra = await Promise.all(['demo/index.vue', 'types.ts', 'var.less'].map(async (file) => {
-          try { return `FILE ${type}/${file}\n${await read(path.join(folder, file))}`; }
-          catch (error) { if (error.code === 'ENOENT') return ''; throw error; }
-        }));
-        return `FILE ${type}/README.zh-CN.md\n${readme}\n${extra.join('\n')}`;
-      }))).join('\n\n'),
-    });
+    let documentation;
+    try { documentation = createAiDocumentation(catalog); }
+    catch (error) {
+      if (['MODULE_NOT_FOUND', 'ENOENT', 'ENOTDIR'].includes(error.code)) throw new AiError('组件库未正确安装，请运行 pnpm install 和 pnpm generate:metadata 后重启本地服务。', 503);
+      throw error;
+    }
+    service = createDesignerAiService(environment, { catalog, ...documentation });
     return service;
   }
   const send = (response, status, body) => {
@@ -54,7 +41,7 @@ export function designerAiPlugin(mode) {
       }
       if (request.method !== 'POST' || url.pathname !== '/api/ai/generate') throw new AiError('接口不存在。', 404);
       if (!request.headers['content-type']?.startsWith('application/json')) throw new AiError('请求必须使用 JSON。', 415);
-      if (active >= 2) throw new AiError('正在处理其他生成请求，请稍后再试。', 429);
+      if (active >= 2) throw new AiError('正在处理其他生成请求，请稍后再试。', 429, false);
       if (Number(request.headers['content-length']) > ATTACHMENT_LIMITS.requestBytes) { request.resume(); throw new AiError('附件请求过大，请减少图片或代码文件。', 413); }
       const chunks = [];
       let bytes = 0;
@@ -69,7 +56,7 @@ export function designerAiPlugin(mode) {
       try { send(response, 200, await (await getService()).generate(body, controller.signal)); }
       finally { active -= 1; }
     } catch (error) {
-      send(response, error instanceof AiError ? error.status : 500, { error: error instanceof AiError ? error.message : '页面生成服务发生错误，请检查服务端组件文档和配置。' });
+      send(response, error instanceof AiError ? error.status : 500, { error: error instanceof AiError ? error.message : '页面生成服务发生错误，请检查服务端组件文档和配置。', fallbackAllowed: error instanceof AiError && error.fallbackAllowed });
     }
   }
   return {

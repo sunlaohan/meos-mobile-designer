@@ -1,6 +1,9 @@
 import generatedNames from '../data/generatedIconNames.json';
+import generatedStyles from '../data/generatedIconStyles.json';
 import type { PropertySchema } from '../types';
 
+export type IconStyleFilter = 'all' | 'outline' | 'filled';
+const styles: Record<string, string> = generatedStyles;
 const common = ['arrow', 'arrow-left', 'arrow-up', 'arrow-down', 'search', 'plus', 'cross', 'success', 'edit', 'delete-o', 'setting-o', 'more-o', 'filter-o', 'scan', 'location-o', 'calendar-o', 'apps-o'];
 const names = new Set(generatedNames);
 export const iconNames: string[] = [...common.filter((name) => names.has(name)), ...generatedNames.filter((name) => !common.includes(name))];
@@ -30,9 +33,10 @@ export function iconKeywords(name: string) {
   return `${name} ${name.split(/[-_]/).map((word) => words[word] || '').join(' ')}`;
 }
 
-export function searchIcons(query: string) {
+export function searchIcons(query: string, style: IconStyleFilter = 'all') {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return iconNames.filter((name) => terms.every((term) => iconKeywords(name).toLowerCase().includes(term)));
+  return iconNames.filter((name) => (style === 'all' || styles[name] === style)
+    && terms.every((term) => iconKeywords(name).toLowerCase().includes(term)));
 }
 
 export function isIconProperty(component: string, schema: PropertySchema) {

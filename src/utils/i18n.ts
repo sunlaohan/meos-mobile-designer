@@ -52,7 +52,7 @@ export function initializeLanguage(surface: 'marketing' | 'product') {
     currentLanguage.value = language;
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
     document.documentElement.dataset.language = language;
-    if (surface === 'product') document.title = new URL(location.href).searchParams.get('admin') === '1' ? `Compose · ${t('激活码管理')}` : 'Compose';
+    if (surface === 'product') document.title = new URL(location.href).searchParams.get('admin') === '1' ? `Compose · ${t('管理后台')}` : 'Compose';
   });
 }
 export function useI18n() {

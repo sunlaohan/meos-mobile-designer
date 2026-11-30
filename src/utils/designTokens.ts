@@ -62,7 +62,7 @@ export function tokensForProperty(component: string, schema: PropertySchema) {
       if ((schema.min !== undefined && number < schema.min) || (schema.max !== undefined && number > schema.max)) return false;
     }
     // A scalar prop cannot consume a padding/margin shorthand containing several lengths.
-    if (schema.tokenKind !== 'color' && !/padding|margin/i.test(schema.key)
+    if (schema.tokenKind !== 'color' && !/^(?:padding|margin)$/i.test(schema.key)
       && /^-?[\d.]+(?:px|rem|em|%)?(?:\s+-?[\d.]+(?:px|rem|em|%)?)+$/.test(resolved)) return false;
     return true;
   }).sort((a, b) => Number(b.scope !== 'public') - Number(a.scope !== 'public'));

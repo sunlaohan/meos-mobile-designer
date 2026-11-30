@@ -86,9 +86,12 @@ export async function savePageDesign(page: CloudPage, document: SavedDesign, sig
     throw new DesignSaveError('server', accountError(failure));
   }
 }
+export class AdminRequestError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
 export async function adminApi<T>(route: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(`/api/admin/${route}`, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...(method === 'GET' ? {} : { body: JSON.stringify(body || {}) }) });
+  const response = await fetch(`/api/admin/${route}`, { method, credentials: 'same-origin', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, ...(method === 'GET' ? {} : { body: JSON.stringify(body || {}) }) });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '管理服务请求失败。');
+  if (!response.ok) throw new AdminRequestError(data.error || '管理服务请求失败。', response.status);
   return data as T;
 }

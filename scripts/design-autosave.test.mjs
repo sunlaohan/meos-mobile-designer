@@ -56,6 +56,34 @@ test('停止编辑 2 秒保存，变更立即备份本机，未修改时不写�
   assert.equal(h.state().status, 'saved'); assert.equal(h.drafts().length, 0);
   await h.manager.flush(); assert.equal(h.calls.length, 1); h.manager.dispose();
 });
+
+test('页面背景离线进入本机草稿，联网后同步，默认页和其他页面不串色', async () => {
+  const initial = { ...doc('页面背景'), artboards: [{ id: 'main', title: '页面背景', nodes: [], background: { fill: '#e8edf2' } }, { id: 'second', title: '默认页', nodes: [] }], activeArtboardId: 'main', background: { fill: '#e8edf2' } };
+  const h = setup({ online: false, initial });
+  const changed = structuredClone(initial); changed.artboards[0].background.fill = '#dceaff'; changed.background.fill = '#dceaff';
+  h.manager.update(changed); await h.clock.advance(30000);
+  assert.equal(h.calls.length, 0); assert.equal(h.drafts()[0].document.artboards[0].background.fill, '#dceaff');
+  assert.equal(h.drafts()[0].document.artboards[1].background, undefined);
+  h.online(true); await drain();
+  assert.equal(h.calls.length, 1); assert.equal(h.calls[0].document.background.fill, '#dceaff');
+  assert.equal(h.calls[0].document.artboards[1].background, undefined); assert.equal(h.state().status, 'saved');
+  h.manager.dispose();
+});
+test('系统栏开关离线保存在草稿，联网后同步且不影响其他画板', async () => {
+  const initial = { ...doc(), artboards: [{ id: 'main', title: '报事', nodes: [] }, { id: 'second', title: '另页', nodes: [] }], activeArtboardId: 'main' };
+  const h = setup({ online: false, initial });
+  const changed = structuredClone(initial);
+  changed.artboards[0].systemBars = { showStatusBar: true, showHomeIndicator: false };
+  changed.systemBars = { ...changed.artboards[0].systemBars };
+  h.manager.update(changed); await h.clock.advance(30000);
+  assert.equal(h.calls.length, 0);
+  assert.deepEqual(h.drafts()[0].document.artboards[0].systemBars, changed.systemBars);
+  h.online(true); await drain();
+  assert.equal(h.calls.length, 1);
+  assert.deepEqual(h.calls[0].document.systemBars, changed.systemBars);
+  assert.equal(h.calls[0].document.artboards[1].systemBars, undefined);
+  assert.equal(h.state().status, 'saved'); h.manager.dispose();
+});
 test('连续编辑最多等待 30 秒，自动保存无并发请求', async () => {
   const h = setup(); h.manager.update(doc('0'));
   for (let i = 1; i <= 40; i++) { await h.clock.advance(1000); h.manager.update(doc(String(i))); }

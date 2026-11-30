@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, resolveComponent, watch, type Component } from 'vue';
 import type { CanvasNode } from '../types';
 import { anchoredPanelTypes, canvasPanelTypes } from '../../shared/association-controls.mjs';
+import { getComponentLayoutStyle } from '../utils/componentLayout';
 
 const props = defineProps<{ node: CanvasNode; show: boolean; editing?: boolean; anchor?: { left: number; top: number; width: number; height: number } }>();
 const emit = defineEmits<{
@@ -21,6 +22,7 @@ const anchorStyle = computed(() => {
 });
 const panelProps = computed(() => ({
   ...props.node.props,
+  style: [props.node.props.style, getComponentLayoutStyle(props.node)],
   teleport: null,
   ...(props.node.type === 'calendar' ? { poppable: true } : {}),
   ...(props.editing && props.node.type === 'qr-scanner' ? { paused: true } : {}),

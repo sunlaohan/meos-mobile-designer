@@ -1,0 +1,8 @@
+.designer-container-frame { box-sizing: border-box; }
+.designer-container { flex: 1 1 auto; min-height: 0; box-sizing: border-box; }
+.designer-container > * { flex-shrink: 0; }
+/* Behavior wrappers must pass the frame's available height to its content. */
+.designer-container-frame > [data-container-extension],
+.designer-container-frame > [data-container-extension] :is([data-container-extension], .van-pull-refresh__track, .van-lazyload, .van-sticky) {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0;
+}

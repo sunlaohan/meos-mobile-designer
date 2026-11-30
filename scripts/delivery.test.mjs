@@ -12,12 +12,13 @@ import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 const root = process.cwd(), temp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'compose-delivery-test-')));
 const server = await createServer({ configFile: false, plugins: [vue()], cacheDir: path.join(temp, 'cache'), server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom' });
-let delivery, source, artboards, drafts, Dialog;
+let delivery, source, artboards, drafts, Dialog, catalog;
 try {
   delivery = await server.ssrLoadModule('/src/utils/exportDelivery.ts');
   source = await server.ssrLoadModule('/src/utils/deliverySource.ts');
   artboards = await server.ssrLoadModule('/src/utils/artboards.ts');
   drafts = await server.ssrLoadModule('/src/utils/designDrafts.ts');
+  catalog = await server.ssrLoadModule('/src/data/componentCatalog.ts');
   Dialog = (await server.ssrLoadModule('/src/components/DeliveryDialog.vue')).default;
 } finally { await server.close(); }
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1S0AAAAASUVORK5CYII=';
@@ -62,7 +63,7 @@ test('默认改造包包含同渲染器参考、业务保护说明、精确依�
   assert.ok(files['screenshots/page-01/after.png']);
   assert.equal(text(files, 'reference/src/components/PhoneCanvas.vue'), await readFile(path.join(root, 'src/components/PhoneCanvas.vue'), 'utf8'));
   const dependencies = JSON.parse(text(files, 'reference/package.json')).dependencies;
-  assert.match(dependencies['persagy-vant'], /^\d+\.\d+\.\d+$/);
+  assert.match(dependencies['meri-mobile'], /^\d+\.\d+\.\d+$/);
   assert.ok(!JSON.stringify(dependencies).includes('link:'));
   assert.ok(!Object.keys(files).some(name => /accountClient|AccountApp|aiClient|\.env|ProductBootstrap/.test(name)));
   for (const [name, hash] of Object.entries(manifest.files)) assert.equal(hash, createHash('sha256').update(files[name]).digest('hex'));
@@ -137,7 +138,26 @@ test('交付弹窗含两种场景、原始输入开关、页面选择及高级�
   assert.deepEqual(compileTemplate({ source: parsed.descriptor.template.content, filename: 'Page.vue', id: 'delivery-page', compilerOptions: { bindingMetadata: script.bindings } }).errors, []);
 });
 test('独立参考应用导出后可以在空目录构建，所有相对运行依赖完整', async () => {
-  const { files } = await delivery.buildDeliveryFiles(options(), captured);
+  const input = options();
+  input.artboards[0].background = { fill: '#e8edf2' };
+  input.artboards[0].systemBars = { showStatusBar: true, showHomeIndicator: false };
+  input.artboards[0].nodes.push(catalog.createNode('uploader'));
+  const { files } = await delivery.buildDeliveryFiles(input, captured);
+  assert.equal(files['reference/src/uploaderForm.css'], undefined);
+  assert.match(text(files, 'pages/page-01/Page.vue'), /<Uploader/);
+  assert.doesNotMatch(text(files, 'pages/page-01/Page.vue'), /designer-uploader|\.van-uploader/);
+  assert.doesNotMatch(text(files, 'reference/src/components/ComponentRenderer.vue'), /designer-uploader|uploaderForm.css/);
+  assert.match(text(files, 'reference/src/design.json'), /uploader-form/);
+  assert.match(text(files, 'pages/page-01/Page.vue'), /background.*#e8edf2/);
+  assert.deepEqual(JSON.parse(text(files, 'reference/src/design.json')).artboards[0].background, input.artboards[0].background);
+  assert.match(text(files, 'reference/src/ReferenceApp.vue'), /:background="board.background"/);
+  assert.ok(files['reference/src/utils/pageBackground.ts']);
+  assert.ok(files['reference/src/utils/pageSystemBars.ts']);
+  assert.deepEqual(JSON.parse(text(files, 'reference/src/design.json')).artboards[0].systemBars, input.artboards[0].systemBars);
+  assert.deepEqual(JSON.parse(text(files, 'design.json')).systemBars, input.artboards[0].systemBars);
+  assert.match(text(files, 'reference/src/ReferenceApp.vue'), /:system-bars="board.systemBars"/);
+  assert.doesNotMatch(text(files, 'pages/page-01/Page.vue'), /status-bar|home-indicator|phone-safe-area/);
+  assert.match(text(files, 'START_HERE.md'), /状态栏和 Home 区按页面开关显示，默认隐藏/);
   const reference = path.join(temp, 'reference');
   for (const [name, bytes] of Object.entries(files)) if (name.startsWith('reference/')) { const target = path.join(temp, name); await mkdir(path.dirname(target), { recursive: true }); await writeFile(target, bytes); }
   await symlink(path.join(root, 'node_modules'), path.join(reference, 'node_modules'), 'dir');

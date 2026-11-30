@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import * as Vue from 'vue';
 import { computed } from 'vue';
-import { PullRefresh, List, Sticky } from 'persagy-vant';
+import { PullRefresh, List, Sticky } from 'meri-mobile';
 import type { CanvasNode } from '../types';
 import { effectiveExtensions } from '../utils/containerExtensions';
 import { createContainerExtensionRuntime } from '../../shared/container-extension-runtime.mjs';

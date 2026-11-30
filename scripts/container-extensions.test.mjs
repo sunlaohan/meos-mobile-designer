@@ -8,7 +8,7 @@ import vue from '@vitejs/plugin-vue';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
-import PersagyVant from 'persagy-vant';
+import MeriMobile from 'meri-mobile';
 import { runInNewContext } from 'node:vm';
 import { createContainerExtensionRuntime } from '../shared/container-extension-runtime.mjs';
 
@@ -96,7 +96,7 @@ test('右侧扩展区支持四类选项、状态与参数回显，普通组件�
   assert.match(html, /移除扩展，保留容器和子图层/);
   for (const type of ['background', 'container-group', 'cell']) {
     const item = node(type, type);
-    const panel = await renderToString(createSSRApp(Panel, { node: item, nodes: [item], selection: [item], canGroup: true, index: 0, total: 1 }).use(PersagyVant));
+    const panel = await renderToString(createSSRApp(Panel, { node: item, nodes: [item], selection: [item], canGroup: true, index: 0, total: 1 }).use(MeriMobile));
     if (type === 'cell') assert.doesNotMatch(panel, /aria-label="容器扩展"/);
     else assert.match(panel, /aria-label="容器扩展"/);
   }
@@ -104,7 +104,7 @@ test('右侧扩展区支持四类选项、状态与参数回显，普通组件�
 
 test('编辑态旁路所有运行行为，预览输出真实刷新和加载组件，懒加载先保留占位', async () => {
   const selected = { ...node('group', 'container-group'), extensions: { ...config('pull-refresh'), ...config('list'), ...config('sticky') } };
-  const render = (item, interactive) => renderToString(createSSRApp({ render: () => h(Renderer, { node: item, nodes: [item], interactive }, { default: () => '原始内容' }) }).use(PersagyVant));
+  const render = (item, interactive) => renderToString(createSSRApp({ render: () => h(Renderer, { node: item, nodes: [item], interactive }, { default: () => '原始内容' }) }).use(MeriMobile));
   const editor = await render(selected, false);
   assert.match(editor, /原始内容/);
   assert.doesNotMatch(editor, /van-pull-refresh|van-list|van-sticky|container-extension-placeholder/);
@@ -124,7 +124,7 @@ test('Vue 单文件导出内置同一运行时、自动注册懒加载、预留�
   nodes = extensions.updateContainerExtensions(nodes, 'group', { ...config('lazyload'), ...config('sticky') });
   nodes.push({ id: 'source', type: 'button', props: {}, actions: { click: { type: 'open-panel', targetId: 'popover' } } }, { id: 'popover', type: 'popover', props: { show: false } });
   const code = exports.toVueSfc('容器扩展', nodes);
-  assert.match(code, /import Lazyload from 'persagy-vant\/es\/lazyload\/index.mjs'/);
+  assert.match(code, /import Lazyload from 'meri-mobile\/es\/lazyload\/index.mjs'/);
   assert.match(code, /use\(Lazyload, \{ lazyComponent: true \}\)/);
   assert.match(code, /const ContainerBehavior = \(function createContainerExtensionRuntime/);
   assert.match(code, /containerDataHandlers/);

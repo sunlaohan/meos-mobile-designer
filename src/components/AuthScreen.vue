@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AsyncButton from './AsyncButton.vue';
+import TextButton from './TextButton.vue';
 import { useAsyncAction } from '../utils/useAsyncAction';
 import { useFormValidation } from '../utils/useFormValidation';
 import { useNotifications } from '../utils/notifications';
@@ -66,6 +67,7 @@ async function resend() {
       <small class="auth-footer">{{ t("Compose · 让设计自然发生") }}</small>
     </section>
     <section class="auth-form-side">
+      <div v-if="!recovery" class="auth-form-toolbar"><TextButton :href="`/?admin=1&lang=${language}`" tone="muted" :disabled="busy">{{ t('管理后台') }}</TextButton></div>
       <div class="auth-form-wrap"><div class="auth-icon"><KeyRound v-if="recovery || mode === 'forgot'" :size="24" /><Mail v-else :size="24" /></div><h2>{{ t(heading) }}</h2><p class="muted">{{ recovery ? t('新密码生效后，即可继续访问你的页面。') : mode === 'register' ? t('使用邮箱和一次性激活码，开启你的设计空间。') : mode === 'forgot' ? t('输入注册邮箱，我们会发送重设密码链接。') : t('登录账号，继续你的页面设计。') }}</p>
         <form @invalid.capture.prevent="onInvalid" @submit.prevent="submit">
           <label v-if="!recovery">{{ t("邮箱") }}<input :disabled="busy" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254" /></label>
@@ -75,7 +77,7 @@ async function resend() {
 
           <AsyncButton type="submit" class="account-primary" :disabled="busy" :loading="pending === 'submit'">{{ recovery ? t('保存新密码') : mode === 'register' ? t('创建账号') : mode === 'forgot' ? t('发送重设链接') : t('登录') }}<ArrowRight :size="17" /></AsyncButton>
         </form>
-        <template v-if="!recovery"><div v-if="mode === 'login'" class="auth-links"><button :disabled="busy" @click="switchMode('forgot')">{{ t("忘记密码？") }}</button><AsyncButton :disabled="busy" @click="resend" :loading="pending === 'resend'">{{ t("重发验证邮件") }}</AsyncButton></div><p class="auth-switch" v-if="mode === 'login'">{{ t("还没有账号？") }}<button :disabled="busy" @click="switchMode('register')">{{ t("使用激活码注册") }}</button></p><button v-else class="text-button back-login" :disabled="busy" @click="switchMode('login')"><ArrowLeft :size="14" />{{ t("返回登录") }}</button><div class="auth-help">{{ t("邮箱就是你的登录账号。忘记邮箱时，可提供激活码或领取备注，联系管理员核对。") }}</div><a class="admin-entry" href="/?admin=1">{{ t("激活码管理") }}</a></template>
+        <template v-if="!recovery"><div v-if="mode === 'login'" class="auth-links"><TextButton :disabled="busy" @click="switchMode('forgot')">{{ t("忘记密码？") }}</TextButton><TextButton :disabled="busy" @click="resend" :loading="pending === 'resend'">{{ t("重发验证邮件") }}</TextButton></div><p class="auth-switch" v-if="mode === 'login'">{{ t("还没有账号？") }}<TextButton :disabled="busy" @click="switchMode('register')">{{ t("使用激活码注册") }}</TextButton></p><div v-else class="auth-back-login"><TextButton tone="muted" :disabled="busy" @click="switchMode('login')"><ArrowLeft :size="14" />{{ t("返回登录") }}</TextButton></div><div class="auth-help">{{ t("邮箱就是你的登录账号。忘记邮箱时，可提供激活码或领取备注，联系管理员核对。") }}</div></template>
       </div>
     </section>
   </main>

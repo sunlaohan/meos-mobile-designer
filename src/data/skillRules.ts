@@ -1,10 +1,10 @@
-import skill from 'persagy-vant/skills/use-persagy-vant/SKILL.md?raw';
-import recipes from 'persagy-vant/skills/use-persagy-vant/references/page-recipes.md?raw';
-import baseline from 'persagy-vant/skills/use-persagy-vant/references/design-interaction-baseline.md?raw';
-import reuse from 'persagy-vant/skills/use-persagy-vant/references/reuse-policy.md?raw';
-import variants from 'persagy-vant/skills/use-persagy-vant/references/component-variant-selection.md?raw';
-import panels from 'persagy-vant/skills/use-persagy-vant/references/dynamic-panel-policy.md?raw';
-import libraryPackage from 'persagy-vant/package.json';
+import skill from 'meri-mobile/skills/use-meri-mobile/SKILL.md?raw';
+import recipes from 'meri-mobile/skills/use-meri-mobile/references/page-recipes.md?raw';
+import baseline from 'meri-mobile/skills/use-meri-mobile/references/design-interaction-baseline.md?raw';
+import reuse from 'meri-mobile/skills/use-meri-mobile/references/reuse-policy.md?raw';
+import variants from 'meri-mobile/skills/use-meri-mobile/references/component-variant-selection.md?raw';
+import panels from 'meri-mobile/skills/use-meri-mobile/references/dynamic-panel-policy.md?raw';
+import libraryPackage from 'meri-mobile/package.json';
 import type { SkillRecipeId } from '../types';
 
 function section(document: string, title: string) {
@@ -28,7 +28,7 @@ let fingerprint = 2166136261;
 for (const character of [skill, recipes, baseline, reuse, variants, panels].join('\n')) fingerprint = Math.imul(fingerprint ^ character.charCodeAt(0), 16777619);
 
 export const skillRulebook = {
-  name: skill.match(/^name:\s*(.+)$/m)?.[1]?.trim() || 'use-persagy-vant',
+  name: skill.match(/^name:\s*(.+)$/m)?.[1]?.trim() || 'use-meri-mobile',
   version: libraryPackage.version,
   fingerprint: (fingerprint >>> 0).toString(16).padStart(8, '0'),
   sourceFiles: ['SKILL.md', 'references/page-recipes.md', 'references/design-interaction-baseline.md', 'references/reuse-policy.md', 'references/component-variant-selection.md', 'references/dynamic-panel-policy.md'],
