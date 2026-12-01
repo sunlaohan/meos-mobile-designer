@@ -2,7 +2,7 @@
   "skill": {
     "name": "use-meri-mobile",
     "version": "0.0.57",
-    "fingerprint": "eddee0c1",
+    "fingerprint": "d4bf734a",
     "sourceFiles": [
       "SKILL.md",
       "references/page-recipes.md",
@@ -11,11 +11,10 @@
       "references/component-variant-selection.md",
       "references/dynamic-panel-policy.md"
     ],
-    "searchVariant": "pure",
     "fieldType": "textarea",
     "fieldLabelPosition": "top",
     "fieldMaxlength": 200,
-    "uploadMaxCount": 9,
+    "uploadMaxCount": null,
     "uploadPreviewSize": 70,
     "trailingSpace": 24,
     "minimumCoverage": 90,

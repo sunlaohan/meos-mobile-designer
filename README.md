@@ -47,7 +47,7 @@ cd meos-mobile-designer
 
 | 配置位置 | 当前值 | 在其他电脑运行时的调整 |
 | --- | --- | --- |
-| `package.json` → `dependencies.meri-mobile` | `link:/Users/sunlei/Component/meos-meri-mobile/packages/meri-mobile` | 改为实际组件包目录的 `link:` 路径 |
+| `package.json` → `dependencies.meri-mobile` | `link:/Users/sunlei/Project/meos-meri-mobile/packages/meri-mobile` | 改为实际组件包目录的 `link:` 路径 |
 | `server/component-library.mjs` → `componentLibraryRoot()` | 从 `meri-mobile/package.json` 解析实际安装目录 | 无需另改脚本或 Vite 文件访问路径 |
 | 组件 Skill | `skills/use-meri-mobile/` | 本地生成与 Netlify 文档打包共用同一读取器 |
 

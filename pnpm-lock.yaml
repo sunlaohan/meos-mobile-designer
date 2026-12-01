@@ -21,8 +21,8 @@ importers:
         specifier: ^0.468.0
         version: 0.468.0(vue@3.2.38)
       meri-mobile:
-        specifier: link:/Users/sunlei/Component/meos-meri-mobile/packages/meri-mobile
-        version: link:../../Component/meos-meri-mobile/packages/meri-mobile
+        specifier: link:/Users/sunlei/Project/meos-meri-mobile/packages/meri-mobile
+        version: link:../meos-meri-mobile/packages/meri-mobile
       vue:
         specifier: 3.2.38
         version: 3.2.38
